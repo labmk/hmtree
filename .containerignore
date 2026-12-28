@@ -1,0 +1,40 @@
+# What must not enter the build context.
+#
+# web/node_modules is the important line, and it was a real bug rather than an
+# optimisation. The web stage does `npm install` and THEN `COPY web/ ./`, so
+# without this the host's 138 MB node_modules was copied straight over the top
+# of the clean install: every image was built from whatever happened to be in
+# one person's working directory, and the npm install layer was decoration.
+# With the directory excluded, `npm ci` from the lockfile is what the bundle is
+# actually built from.
+web/node_modules/
+web/dist/
+
+# Never in the build context, let alone an image.
+.secrets/
+.git/
+# A local .env: never in the build context.
+.env
+
+# THE REAL FAMILY, WHICH MUST NOT BE BAKED INTO A PUBLISHABLE IMAGE.
+# seed/small.ged is already gitignored, so the repository was clean — but
+# `COPY seed /seed` put 59 living and dead relatives into every image built,
+# and an image is a thing that gets pushed. Only the invented sample travels;
+# a real tree is mounted at runtime instead (see docs/development.md, "Test data").
+seed/*.ged
+!seed/sample.ged
+
+**/__pycache__/
+**/*.py[co]
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
+
+# ...EXCEPT the bundled country and city list, which is derived data that is
+# meant to travel: 250 countries and 34,107 cities, built by hand with
+# tools/build_places.py from GeoNames and CLDR and committed so that no build
+# and no deployment ever depends on those hosts being up. The blanket
+# `*.sqlite` above is there to keep the FAMILY's database out, which is a
+# different thing entirely, so this is an exception rather than a loosening.
+!data/places.sqlite

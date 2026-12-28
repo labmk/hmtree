@@ -1,0 +1,12 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+# hm-access/1 verification only (backend/sso.py, hmkit contract/spec.md §3):
+# Ed25519, HMC's signing algorithm. hmtree hand-rolls its OWN crypto nowhere
+# else (webauthn.py implements P-256 without a dependency) but a governor's
+# token is verified against every mounted app, and a maintained, constant-
+# time implementation is what every sibling app (hmedia, hmbi, hmtrip) uses
+# for exactly this — the kit's own pure-Python reference
+# (vendor/hmkit/tools/hmtoken.py) says as much: "Apps should verify with a
+# maintained library... not constant-time... never for HMC itself [or an app]".
+cryptography==44.0.3

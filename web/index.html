@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- FIRST, before anything that carries a URL. Vite builds with `base: './'`,
+     so every asset URL it writes is relative, and a relative URL resolves
+     against THIS, not against the address bar: a deep link like BASE/person/1
+     would otherwise look for ./assets under /person/. The server fills the
+     placeholder per request (_substitute in backend/main.py): "/" standalone,
+     "/hmtree/" mounted, one build for both. -->
+<base href="/__HMTREE_BASE__/">
+<meta name="hm-base" content="/__HMTREE_BASE__">
+<meta charset="utf-8">
+<!-- viewport-fit=cover + safe-area insets: the previous build ran under the
+     iOS home indicator and the notch. -->
+<!-- maximum-scale/user-scalable are advisory only: Safari has ignored them
+     since iOS 10. They still bind every other engine. Safari is handled in
+     main.tsx, which blocks its gesture events. -->
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<!-- Form controls and scrollbars follow the theme; without it a dark page
+     still renders white native widgets. -->
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#37474f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<!-- `default`, not `black-translucent`. Measured on the phone: installed,
+     innerHeight is 873 on a 932pt screen — short by 59px, which is the TOP
+     inset — while the shell fills all 873 of it (app 0-873, canvas 117-873,
+     with the bottom inset forced to 34px in a headless run to rule the layout
+     out). So the web view was sized for a page BELOW the status bar and then
+     drawn at the top of the screen, and the 59px it was short landed as dead
+     space at the bottom. black-translucent promises the content will extend
+     under the status bar; it was not being given the height to do it.
+     hmtrip has always used `default` and has never had the band — which is
+     the comparison that found this. -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="/__HMTREE_BASE__/static/favicon.ico" sizes="48x48">
+<link rel="icon" href="/__HMTREE_BASE__/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/__HMTREE_BASE__/static/apple-touch-icon.cebc9eeb.png">
+<link rel="manifest" href="/__HMTREE_BASE__/static/manifest.webmanifest">
+<title>HMTree</title>
+</head>
+<body><hm-bar></hm-bar><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+</html>

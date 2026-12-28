@@ -1,0 +1,24 @@
+hmtree — a family tree you host yourself
+Copyright (C) 2026 the hmtree contributors
+
+Licensed under the MIT License. See LICENSE.
+
+This product includes third-party components under their own licences.
+See THIRD-PARTY.md for the full list; two are worth calling out here:
+
+  elkjs (Eclipse Layout Kernel, JavaScript)
+      Eclipse Public License 2.0
+      https://github.com/kieler/elkjs
+      Used unmodified, as the graph layout engine.
+
+  @xyflow/react (React Flow)
+      MIT
+      https://github.com/xyflow/xyflow
+
+hmtree is NOT derived from Gramps or Gramps Web and contains no code from
+either project. See THIRD-PARTY.md for why that question was asked and how
+it was answered.
+
+The application icon (web/public/icon.svg and the PNGs generated from it)
+is original work by the hmtree contributors, under the same licence as the
+code. No third-party or stock artwork is bundled. See THIRD-PARTY.md.

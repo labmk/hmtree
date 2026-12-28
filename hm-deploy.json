@@ -1,0 +1,19 @@
+{
+  "contract": "1.4",
+  "name": "hmtree",
+  "port": 8000,
+  "health": "/healthz",
+  "env": {
+    "HMTREE_TRUSTED_PROXIES": "127.0.0.1/32,::1/128,10.0.0.0/8",
+    "PYTHONUNBUFFERED": "1"
+  },
+  "secrets": [
+    {"name": "HMTREE_WEBHOOK_URL", "optional": true, "help": "Where change notifications are posted."},
+    {"name": "HMTREE_WEBHOOK_SECRET", "optional": true, "help": "Signs those notifications."}
+  ],
+  "volumes": [{"name": "data", "mount": "/data"}, {"name": "config", "mount": "/config"}],
+  "limits": {"memory": "512Mi", "cpu": "1000m"},
+  "run_as": 10142,
+  "probe": {"exec": ["python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000{base}/healthz', timeout=5).status == 200 else 1)"],
+            "initial_delay": 10, "period": 30, "timeout": 10, "failures": 3}
+}

@@ -1,0 +1,45 @@
+# Build output and dependencies. node_modules alone is 138 MB and is
+# reconstructed by `npm install` inside the image build — the server has no node.
+node_modules/
+dist/
+__pycache__/
+*.py[co]
+
+# THE FAMILY DATA NEVER GOES IN GIT.
+#
+# seed/small.ged is a real tree: 76 living and dead relatives with names and
+# dates, hand-transcribed from a photograph. It is the household's data, not
+# the project's, and this repository is meant to be publishable — putting it
+# in the history would mean a rewrite before it could ever move to a public
+# host. It lives on the box and is covered by the `cnfg` restic schedule.
+#
+# sample.ged is invented and IS committed, as the format reference.
+seed/*.ged
+!seed/sample.ged
+
+# Databases, media and logs — runtime state, kept in the hmtree-data volume.
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+# `/data/*`, not `/data/` — GIT CANNOT RE-INCLUDE A FILE UNDER AN EXCLUDED
+# DIRECTORY, so with the directory itself ignored the exception below is
+# silently ineffective and `git add data/places.sqlite` does nothing at all.
+# Excluding the CONTENTS instead leaves the exception able to work.
+/data/*
+media/
+logs/
+# Secrets. The deploy configmap carries the LLM key and the initial passwords
+# and is generated on the box, never committed.
+.secrets/
+*.configmap.yaml
+.env
+
+.DS_Store
+
+# ...EXCEPT the bundled country and city list, which is derived data that is
+# meant to travel: 250 countries and 34,107 cities, built by hand with
+# tools/build_places.py from GeoNames and CLDR and committed so that no build
+# and no deployment ever depends on those hosts being up. The blanket
+# `*.sqlite` above is there to keep the FAMILY's database out, which is a
+# different thing entirely, so this is an exception rather than a loosening.
+!data/places.sqlite

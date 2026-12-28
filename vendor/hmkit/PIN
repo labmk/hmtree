@@ -1,0 +1,19 @@
+hmkit 7.39.0 @ 9f4e3ee (contract 2.26; hmtree declares 2.23, instance-clean (mount.NAME, §2 rule 8): settings pulled from HMC, its menu drawn by HMC, backend/menu.py, every model call through HMC's gateway; spec.md sha256 fc1a225aa092d4c1233662ba3c8367951ab355b00874abb9e6612b82bc783c67)
+
+The HMC gate tools and the mock, pinned. hmtree's own CI reads only its own
+repo, and the contract hmtree is governed by is a property of the deployment,
+not of whatever hmkit main is today. Re-copy on purpose, never edit here.
+
+hmtoken.py is included beside hmcontract.py (not in HMC's own copy of this
+list) because tests/test_mount_s4b.py mints its own hm-access/1 tokens
+against a throwaway Ed25519 key, the same way hmedia's and hmbi's suites do —
+a test suite that could reach a real HMC for a token would not run offline
+in CI.
+
+hm-menu.schema.json and mock-hmc are included since 1.71 (hmtree#163): hmtree
+refuses to start without HMC, so CI's live gate runs the app against the mock
+(its MOCK ONLY app key) and contract-check walks the menu.
+
+tools/hmstate.py and tools/hmai.py are copied to backend/hmstate.py and
+backend/hmai.py, not here: they run in the image. Re-copy them with the rest,
+never edit them.

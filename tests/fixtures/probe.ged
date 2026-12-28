@@ -1,0 +1,146 @@
+0 HEAD
+1 SOUR HMTREE_PROBE
+2 VERS 1
+2 NAME Eleven invented people, one structural hazard each
+1 GEDC
+2 VERS 5.5.1
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 NOTE Nobody here is real. Every individual carries a NOTE saying which
+2 CONT hazard it exists for, so the fixture explains itself inside whatever
+2 CONT tool imported it. A structural probe is not an acceptance test: eleven
+2 CONT people answer "can the model hold this shape at all", not "does it work
+2 CONT at 300 people across ten generations".
+0 @I1@ INDI
+1 NAME Хосров /Акопян/
+2 TYPE birth
+1 NAME Константин /Акопян/
+2 TYPE aka
+1 NAME Խոսրով /Հակոբյան/
+2 TYPE aka
+1 SEX M
+1 BIRT
+2 DATE ABT 1890
+1 DEAT
+2 DATE 1964
+1 NOTE Three names in two scripts, one person. Collapsing that into a string
+2 CONT is where fidelity dies. Also married twice, below.
+1 FAMS @F1@
+1 FAMS @F2@
+0 @I2@ INDI
+1 NAME Гаяне /Варданян/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1899
+1 NOTE A year-only date. Never completed into a full one.
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Наташа /Петрова/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1905
+1 NOTE The second marriage. A remarried person has to be laid out BETWEEN
+2 CONT their spouses, or the second join dot is computed across the first.
+1 FAMS @F2@
+0 @I4@ INDI
+1 NAME Артем /Акопян/
+2 TYPE birth
+1 SEX M
+1 BIRT
+2 DATE 1922
+1 NOTE Shares a name with @I5@, born fifty-three years apart. Anything that
+2 CONT keys a person by their name collapses the two of them here.
+1 FAMC @F1@
+1 FAMS @F3@
+0 @I5@ INDI
+1 NAME Артем /Акопян/
+2 TYPE birth
+1 SEX M
+1 BIRT
+2 DATE 1975
+1 NOTE The same name as @I4@. Married to his own first cousin, so the graph
+2 CONT is a DAG and not a tree.
+1 FAMC @F3@
+1 FAMS @F5@
+0 @I6@ INDI
+1 NAME Сона /Акопян/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1930
+1 NOTE Child of a marriage that ended in divorce.
+1 FAMC @F2@
+0 @I7@ INDI
+1 SEX U
+1 NOTE NO NAME AT ALL, and a place in a family. Dropping this record would
+2 CONT break the family it belongs to.
+1 FAMC @F3@
+0 @I8@ INDI
+1 NAME Мариам /Акопян/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE до войны
+1 NOTE A date nobody can parse, kept as the text it was written as rather
+2 CONT than thrown away or invented into 1 January.
+1 FAMC @F2@
+0 @I9@ INDI
+1 NAME Тигран /Акопян/
+2 TYPE birth
+1 SEX M
+1 BIRT
+2 DATE BEF 1950
+1 NOTE An approximate date on the other side of the word.
+1 FAMC @F1@
+1 FAMS @F4@
+0 @I10@ INDI
+1 NAME Ануш /Варданян/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1948
+1 NOTE Married in. Her surname repeats @I2@'s, which is how a naive merge
+2 CONT decides two families are one.
+1 FAMS @F4@
+0 @I11@ INDI
+1 NAME Нвард /Акопян/
+2 TYPE birth
+1 SEX F
+1 BIRT
+2 DATE 1978
+1 NOTE Married her first cousin @I5@. Both descend from @I1@, so a walk up
+2 CONT from their child reaches the same ancestor by two different routes.
+1 FAMC @F4@
+1 FAMS @F5@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 MARR
+2 DATE 12 MAY 1921
+1 CHIL @I4@
+1 CHIL @I9@
+0 @F2@ FAM
+1 HUSB @I1@
+1 WIFE @I3@
+1 DIV Y
+1 CHIL @I6@
+1 CHIL @I8@
+0 @F3@ FAM
+1 HUSB @I4@
+1 CHIL @I5@
+1 CHIL @I7@
+1 NOTE ONE RECORDED PARENT, no mother. Seventeen of the live tree's unions
+2 CONT are this shape, and a descent line drawn from the midpoint of a pair
+2 CONT invents a second parent that nobody entered.
+0 @F4@ FAM
+1 HUSB @I9@
+1 WIFE @I10@
+1 CHIL @I11@
+0 @F5@ FAM
+1 HUSB @I5@
+1 WIFE @I11@
+1 MARR
+2 DATE 2001
+0 TRLR

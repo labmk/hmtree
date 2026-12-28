@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Dates, times and weeks are European in every language (blocks/i18n.md).
+
+Flags the ways a US format leaks in without anybody choosing it: a date
+formatter called in place, which renders the browser default or the UI
+LANGUAGE ("en" formats as en-US: 10/25/2026, 12:06:10 PM); a 12-hour pattern;
+a month-first date; a Sunday-first week; a device-styled time on iOS/Android.
+
+Dates and times go through ONE formatter per app. Its file carries
+`locale-check: formatter` and is not scanned for in-place calls.
+
+  tools/locale-check [path ...]     exit 1 and print path:line on any finding
+
+A line that is right on purpose (a parser for a US source, a test fixture)
+carries `locale-check: ok` and the reason beside it.
+"""
+import os, re, sys
+
+EXT = {".js", ".mjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte", ".html",
+       ".py", ".swift", ".kt", ".java"}
+SKIP = {"node_modules", ".git", "dist", "build", "vendor", ".venv", "venv",
+        "__pycache__", ".next", "Pods", "DerivedData"}
+
+RULES = [
+    (r"\btype\s*=\s*['\"](?:date|time|datetime-local)['\"]",
+     "native date/time control follows device region; use a European control"),
+    (r"\.toLocale(?:Date|Time)?String\(|\bIntl\.DateTimeFormat\(",
+     "date formatted in place; use the app's one formatter", "inplace"),
+    (r"\bhour12\s*:\s*true\b", "12-hour clock"),
+    (r"\bhourCycle\s*:\s*['\"]h1[12]['\"]", "12-hour clock"),
+    (r"['\"][^'\"\n]*\bh{1,2}:mm(?::ss)?\s*a\b[^'\"\n]*['\"]", "AM/PM pattern"),
+    (r"%[Il]\b|%p\b", "12-hour strftime (%I/%l/%p)"),
+    (r"['\"][^'\"\n]*\b(?:MM/dd|M/d)\b[^'\"\n]*['\"]|%m/%d", "month before day"),
+    (r"\b(?:firstDay|weekStartsOn|firstDayOfWeek)\s*[:=]\s*0\b", "week starts on Sunday"),
+    (r"\bfirstWeekday\s*=\s*1\b", "week starts on Sunday"),
+    (r"['\"]en-US['\"]", "en-US formats; use a day-first locale"),
+    (r"\.timeStyle\s*=|\bstyle:\s*\.time\b|DateFormat\.getTimeFormat\(",
+     "device-styled time follows the 12-hour setting"),
+]
+RULES = [(re.compile(r[0]), r[1], r[2] if len(r) > 2 else "") for r in RULES]
+
+
+def scan(root):
+    hits = []
+    paths = [root] if os.path.isfile(root) else (
+        os.path.join(d, f) for d, ds, fs in os.walk(root)
+        if not ds.__setitem__(slice(None), [x for x in ds if x not in SKIP])
+        for f in fs)
+    for p in paths:
+        if os.path.splitext(p)[1] not in EXT:
+            continue
+        try:
+            lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
+        except OSError:
+            continue
+        formatter = any("locale-check: formatter" in l for l in lines[:40])
+        for n, line in enumerate(lines, 1):
+            if "locale-check: ok" in line:
+                continue
+            # Discovering the zone identifier formats no date. Remove only this
+            # exact introspection expression; another formatter on the line still bites.
+            code = re.sub(r"(?:new\s+)?Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone", "", line)
+            for rx, why, kind in RULES:
+                if kind == "inplace" and formatter:
+                    continue
+                if rx.search(code):
+                    hits.append(f"{p}:{n}: {why}: {line.strip()[:120]}")
+                    break
+    return hits
+
+
+def main(argv):
+    hits = [h for root in (argv or ["."]) for h in scan(root)]
+    print("\n".join(hits) if hits else "locale-check: clean")
+    return 1 if hits else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

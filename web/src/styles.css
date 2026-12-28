@@ -1,0 +1,1154 @@
+@import "./styles/tokens.css";
+
+/* The hm design tokens carry every colour, the type steps, the spacing scale
+   and the safe-area insets — vendored byte-identical from hm/design and
+   checked by hm/tools/design-check. The Material blue-grey palette that came
+   from the Gramps-like trial is gone with the local :root block; what remains
+   here is only what this app actually owns.
+   
+   The sex colours ARE app-owned, but they are categories, so they are
+   expressed through the shared tone/tint roles rather than as hexes: that way
+   dark mode arrives for free and the cards stay in the family's palette. Blue
+   and green keep the meanings this app already had. */
+:root {
+  --male-bg:   var(--tint-a);  --male-br:    var(--tone-a);
+  --female-bg: var(--tint-d);  --female-br:  var(--tone-d);
+  --unknown-bg:var(--tint-e);  --unknown-br: var(--tone-e);
+
+  /* The top bar is a surface, not an identity: it takes a token role so it
+     inverts with the theme. It used to be a fixed var(--text), which in dark mode
+     would have been a light-grey slab on black. */
+  --bar: var(--bg-sunken);
+
+  /* Aliases kept so the 700 lines below need no sweeping rename. Each is a
+     shared role, not a colour of its own. */
+  --line:  var(--border);
+  --muted: var(--text-muted);
+  --panel: var(--bg-raised);
+  --tap:   var(--control-h);
+
+  /* Attention wells the shared file has no role for. Written under both dark
+     selectors, like the tokens themselves: a value set under one and not the
+     other breaks only for whoever picks the theme by hand. */
+  --warn-bg:#fff8e1;
+  --err-bg:#fdecea;
+
+  /* THE CONNECTORS. These were three hex literals inside components/edges.tsx,
+     so they did not move with the theme — while the join dot's stem, which is
+     the SAME LINE seen a few pixels lower, was drawn in CSS from
+     --border-strong and did. In dark mode the two halves of one connector
+     therefore disagreed: the edge stayed at a pale #9fb0b8 while the stem went
+     to #3c3c3c and all but vanished.
+     A colour that belongs to the drawing belongs in a token even when it is
+     read from JavaScript — `stroke: 'var(--edge)'` resolves on the SVG element
+     exactly as it would in a stylesheet. */
+  --edge:       #9fb0b8;   /* parent → child */
+  --edge-bond:  #78909c;   /* the heavier marriage line */
+  --edge-blood: #c62828;   /* a descent line to a blood relative */
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --warn-bg:#2a2313; --err-bg:#2a1414;
+    /* Lighter than the canvas, not darker: a connector has to be followable
+       across a metre of empty grid, which is the one thing --border-strong
+       (#3c3c3c on a #141414 ground) cannot do. */
+    --edge:#6d7a82; --edge-bond:#8c9aa3; --edge-blood:#ef5350;
+  }
+}
+:root[data-theme="dark"]{
+  --warn-bg:#2a2313; --err-bg:#2a1414;
+  --edge:#6d7a82; --edge-bond:#8c9aa3; --edge-blood:#ef5350;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+/* The shell is an APPLICATION FRAME, not a document: it must not scroll, zoom
+   or rubber-band. The canvas inside it has its own pan and zoom, so page-level
+   zoom is not a second way to do the same thing — it is a way to push the top
+   bar off screen and strand yourself, which is exactly what happened.
+   position:fixed is what actually stops iOS scrolling the body; height alone
+   does not. */
+/* `height:100dvh` beside `height:100%` is for the INSTALLED app on iOS. In a
+   standalone PWA the operator saw a band of dead space along the bottom that
+   is not there in Safari, where the address bar covers it: the fixed
+   containing block and the visible area disagree, and the dynamic viewport
+   unit is the one length defined to follow the visible area. A browser that
+   does not understand dvh keeps the 100% above it, so nothing changes
+   anywhere else.
+   NOT VERIFIED HERE. It cannot be reproduced headlessly — Playwright has no
+   standalone mode — and needs a look on the phone. */
+/* NO EXPLICIT HEIGHT. `position:fixed` with `inset:0` already stretches the
+   box across the whole viewport; adding a height overrides that stretch and
+   makes the page as tall as whatever that length resolves to — which on iOS is
+   NOT the visible area. Measured on the device: inner 873 on a 932 screen,
+   drawn from the top, so the last 59px was screen the page never covered and
+   the bottom row of cards was CUT by a hard line with black beneath.
+   `height:100dvh` here was mine (v107), added blind while chasing that band. */
+/* ---- gestures: the app owns the canvas, the browser owns nothing ----------
+ *
+ * Stated here in one place because until now the policy was real and
+ * scattered: `overscroll-behavior` on the line below, the page-frame pinch
+ * killed in main.tsx, double-tap killed next to it, and nothing saying they
+ * were one decision. hmedia arrived at the same rule from the other
+ * direction, where a pull-to-refresh and a scrubber turned out to be the same
+ * finger movement and one of them had to go.
+ *
+ * THE RULE: a gesture is invisible and has no name. You cannot label one, you
+ * cannot switch it off for a single screen without the reader wondering why
+ * it stopped working, and when two overlap nobody can tell which they got. So
+ * an app keeps only the gestures it CANNOT replace with a control.
+ *
+ * Here that is the canvas: panning and pinching a tree of two hundred cards
+ * is a drag and a pinch, and there is no button that means the same thing.
+ * Everything the browser would add on top is switched off:
+ *
+ *   overscroll-behavior:none  - the rubber band. The shell is position:fixed
+ *     anyway, so a bounce is the page moving under a canvas that did not,
+ *     which reads as the canvas having come loose.
+ *   touch-action:manipulation - double-tap zoom. It scales the CHROME and
+ *     slides the top bar off screen with no way back but a reload, and on a
+ *     canvas a double tap is a plausible thing to do. React Flow is
+ *     unaffected: it drives pan and zoom from touch events, not from this.
+ *   the gesture* listeners in main.tsx - the page-frame pinch on macOS, off
+ *     everywhere EXCEPT the canvas, where useSafariPinch claims them first.
+ *     That exception is the whole rule in miniature: the app owns the gesture
+ *     on its own surface and the browser owns it nowhere.
+ *   -webkit-touch-callout below - the long-press "Save Image" sheet over a
+ *     person's photograph, which opens on top of the card's own controls.
+ *
+ * NOT switched off: text selection where text is meant to be read or copied,
+ * and the browser's own Back. An app that eats Back is one people cannot
+ * leave.
+ */
+html,body { position:fixed; inset:0; width:100%; margin:0;
+  overflow:hidden; overscroll-behavior:none; touch-action:manipulation;
+  -webkit-text-size-adjust:100%; }
+/* The long-press sheet, over every picture this app draws. */
+.pcard img, .thumb img, .msgpics img, .mpin img { -webkit-touch-callout:none; }
+/* The shell fills its parent, which is the stretched fixed body. */
+#root { height:100%; }
+body {
+  font:var(--text-md)/1.45 var(--font-ui);
+  color:var(--text); background:var(--bg);
+}
+button { font:inherit; }
+/* 16px MINIMUM, and it is not a style choice. Safari on iOS zooms the whole
+   page when a focused field is smaller than 16px, which is why typing in the
+   search box nudged the layout every time. The body font is 15px, so
+   `font:inherit` was one pixel into the trap. */
+input,select,textarea { font:inherit; font-size:var(--text-md); }
+button { cursor:pointer; }
+
+.app { display:flex; flex-direction:column; height:100%; }
+
+/* ---------------- the shared bars ---------------- */
+/* THE LOOK IS NOT OURS: vendor/bars.css, byte-identical from hmkit and drawn by components/Bars.tsx. Here is only
+   what a page that is a frame rather than a document needs. */
+.top { flex:0 0 auto; margin-top:0; padding-top:var(--safe-t); }
+.icobox { display:contents; }
+.onmap .corner { border-radius:25px; }      /* the glass is the button's shape, not its box */
+.name p button { border:0; background:none; padding:0; font:inherit; color:inherit; max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; text-decoration:underline; text-underline-offset:2px; }
+.top .findx { border:0; background:none; color:var(--text); padding:0; }
+.top .find input { width:auto; }
+
+/* ---------------- canvas ---------------- */
+/* THE CONTAINER PAINTS THE BACKGROUND, not only React Flow's pattern layer.
+   The operator's screenshots show the dots stopping short of the bottom with
+   plain black beneath — in Safari AND installed, which is what ruled out every
+   viewport theory. Whatever React Flow's <Background> measures itself against,
+   the strip it leaves is now the page colour rather than a hole, so the worst
+   case is a band without dots instead of a band that reads as broken.
+   hmtrip could never have told us anything here: it has no canvas. */
+.canvas { flex:1 1 auto; position:relative; min-height:0; background:var(--bg); }
+.react-flow__attribution { display:none; }
+.react-flow__node { cursor:pointer; }
+
+/* 184px, not 232. Measured across all 200 people: the widest single line of
+   text in the whole tree wants 86px, and it had a 168px column to put it in —
+   62% of the card was empty on the widest case and about 80% on the median.
+   A family tree grows sideways much faster than down, so the width of one
+   card is multiplied by the width of the largest generation; taking 48px off
+   it took a fifth off the whole canvas. Re-measure before shrinking further:
+   at 160px, eight of the two hundred names start to wrap. */
+/* The box scales with the text, from the same variable. layout.ts computes the
+   elk positions from the identical multiplier, so the drawn card and the space
+   reserved for it stay the same size — if these two ever disagree the cards
+   overlap. */
+.pcard {
+  width:calc(184px * var(--card-scale, 1)); height:calc(64px * var(--card-scale, 1)); background:var(--panel); border:1px solid var(--unknown-br);
+  border-left-width:5px; border-radius:6px; padding:0; overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,.12); display:flex; align-items:stretch;
+  transition:opacity .18s;
+}
+/* The broken-link mark. Top-left, over the coloured left border where the card
+   has no text — it must not push the name around, and the name is the only
+   thing on a card that matters. Muted rather than accent: it is a fact about
+   the person, not a warning about them. Scales with the text so it stays
+   proportionate at grade 6. */
+.pcard .brokenlink {
+  position:absolute; left:calc(7px * var(--card-scale, 1)); top:calc(4px * var(--card-scale, 1));
+  width:calc(13px * var(--card-scale, 1)); height:calc(13px * var(--card-scale, 1));
+  color:var(--text-faint); opacity:.75; pointer-events:none;
+}
+.pcard { position:relative; }
+/* The text column clears it, or a short given name sits under the mark. */
+.pcard .brokenlink ~ .txt { padding-left:calc(22px * var(--card-scale, 1)); }
+.pcard .txt { flex:1 1 auto; min-width:0; padding:7px 9px; }
+/* Strict square: side equals the card's inner height. */
+.pcard .ph { flex:0 0 auto; height:100%; aspect-ratio:1; object-fit:cover;
+  border-left:1px solid rgba(0,0,0,.10); background:var(--bg-raised); display:block; }
+/* "No photograph", drawn as a hatch. BOTH STOPS WERE var(--bg-sunken), so the
+   repeating gradient repeated one colour and there were never any stripes —
+   just a flat fill, in either theme. Nobody noticed in light, where
+   --bg-sunken is a pale grey that reads as an empty slot; in dark it is
+   #0b0b0b, DARKER than the card, so half of every photoless card was a black
+   hole. Two colours, so it is actually a hatch and reads as "nothing here"
+   rather than as a hole. */
+.pcard .ph.empty { background:
+  repeating-linear-gradient(135deg,var(--bg-sunken) 0 6px,var(--bg-hover) 6px 12px); }
+/* Search: matches keep full colour and get a ring, everything else recedes. */
+.pcard.dim { opacity:.22; }
+.pcard.hit { outline:3px solid var(--warning); outline-offset:1px; box-shadow:0 2px 10px rgba(251,140,0,.45); }
+/* The one the Next button is standing on. It has to be distinguishable from
+   the other matches without a second colour: with 24 Annas highlighted, the
+   question "which one am I looking at" needs a louder answer than "the one in
+   the middle", because after a pan it is not in the middle any more. */
+.pcard.cur { outline-width:4px; outline-color:var(--warning);
+  box-shadow:0 0 0 4px rgba(230,81,0,.22), 0 3px 14px rgba(230,81,0,.5); }
+.pcard.m { background:var(--male-bg);   border-color:var(--male-br); }
+.pcard.f { background:var(--female-bg); border-color:var(--female-br); }
+.pcard.u { background:var(--unknown-bg);border-color:var(--unknown-br); }
+.pcard.sel { outline:3px solid var(--warning); outline-offset:1px; }
+/* Changed or made on this device, not sent yet (overlay.ts): the card and its
+   sheet say so, the card by its outline, the sheet in words. */
+.pcard.pending:not(.sel) { outline:2px dashed var(--tone-b); outline-offset:1px; }
+/* 14px, and no larger without a taller card. The limit here is the HEIGHT,
+   not the width the eye blames: name + surname + dates have to fit inside 64px
+   minus 14px of padding, and at 15px the dates fall off the bottom for the 24
+   people who have both a surname and a date. */
+/* Card text scales from ONE variable, set by the Aa button on the canvas. The
+   card box itself does NOT scale: CARD_W/CARD_H are baked into the layout that
+   elk has already computed, so growing the box would need a re-layout and would
+   move every card. Growing only the type is what people actually want — the
+   names were the unreadable part, not the rectangles. Larger steps therefore
+   trade the second line (see .aka) for legibility. */
+.pcard .nm { font-weight:600; line-height:1.2; word-break:break-word;
+  font-size:calc(14px * var(--card-scale, 1)); }
+.pcard .aka { font-size:calc(11px * var(--card-scale, 1)); color:var(--muted); font-style:italic; margin-top:1px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pcard .dt { font-size:calc(12px * var(--card-scale, 1)); color:var(--muted);
+  margin-top:2px; font-variant-numeric:tabular-nums; }
+.unode { width:12px; height:12px; border-radius:50%; background:var(--line); }
+.react-flow__handle { opacity:0; pointer-events:none; }
+
+/* ---------------- person panel: side sheet, or bottom sheet on narrow ------ */
+.sheet {
+  position:absolute; background:var(--panel); z-index:40; display:flex; flex-direction:column;
+  box-shadow:0 -2px 16px rgba(0,0,0,.18);
+}
+/* visibility + pointer-events, not just transform: a purely translated sheet
+   still occupies layout and was peeking above the browser chrome on iOS. */
+.sheet { visibility:hidden; pointer-events:none; }
+.sheet.open { visibility:visible; pointer-events:auto; }
+/* 901px and 380px are also SIDE_SHEET and SHEET_W in App.tsx: a click opens
+   this panel directly there, and the canvas centres beside it. */
+@media (min-width:901px) {
+  .sheet { top:0; right:0; bottom:0; width:380px; border-left:1px solid var(--border);
+           transform:translateX(100%); transition:transform .2s ease, visibility .2s; }
+  .sheet.open { transform:none; }
+}
+@media (max-width:900px) {
+  .sheet { left:0; right:0; bottom:0; max-height:82%; border-radius:14px 14px 0 0;
+           transform:translateY(calc(100% + 40px)); transition:transform .22s ease, visibility .22s;
+           padding-bottom:var(--safe-b); }
+  .sheet.open { transform:none; }
+  .sheet .grip { width:38px; height:4px; background:var(--border); border-radius:2px;
+                 margin:8px auto 2px; flex:0 0 auto; }
+}
+.sheet header { display:flex; align-items:center; gap:8px; padding:10px 14px;
+  border-bottom:1px solid var(--bg-sunken); flex:0 0 auto; }
+.sheet header b { flex:1; font-size:16px; }
+.sheet .body { padding:14px; overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1 1 auto; }
+/* Label hierarchy in Settings and Administration. Three levels, and they must
+   get quieter as they get deeper:
+       label.f   section      OPERATIONS, RECORDS, USERS
+       .eg       subsection   Backups, Logs — nested inside a section
+       .hint     explanation
+   What this replaces: .eg was scoped to .exportmenu, so subsection labels
+   anywhere else fell through to the 15px body font and rendered LARGER than
+   the 11px section heading above them — the nesting read backwards. */
+label.f { display:block; font-size:13px; font-weight:700;
+  color:var(--text-muted); margin:12px 0 4px; }
+.sheet input, .sheet select {
+  width:100%; height:var(--tap); padding:0 11px; border:1px solid var(--border); border-radius:8px;
+  background:var(--bg-raised); font-size:16px;             /* 16px stops iOS zooming on focus */
+}
+.row { display:flex; gap:8px; }
+.row > * { flex:1; min-width:0; }
+.btn { background:var(--accent); color:var(--accent-ink); border:0; height:var(--tap); padding:0 16px;
+  border-radius:8px; font-weight:500; }
+.btn.sec { background:var(--bg-sunken); color:var(--text); }
+.btn.wide { width:100%; }
+.btn:active { filter:brightness(.94); }
+.hint { font-size:12px; color:var(--muted); margin-top:5px; }
+.warnbox { background:var(--warn-bg); border:1px solid var(--warning); padding:8px 10px; border-radius:8px;
+  font-size:12.5px; margin-top:8px; }
+.rel { padding:9px 0; border-bottom:1px solid var(--bg-sunken); font-size:14px; }
+.rel .lnk { color:var(--accent-text); cursor:pointer; }
+.rel .kids { padding-left:12px; color:var(--text-muted); font-size:13px; margin-top:3px; }
+.chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+
+/* ---------------- chat ---------------- */
+.chat {
+  position:absolute; z-index:35; background:var(--panel); border:1px solid var(--border);
+  border-radius:12px; box-shadow:0 4px 18px rgba(0,0,0,.18); display:flex; flex-direction:column;
+  overflow:hidden;
+}
+@media (min-width:901px) { .chat { right:16px; bottom:16px; width:360px; max-height:58%; } }
+@media (max-width:900px) {
+  .chat { left:8px; right:8px; bottom:calc(8px + var(--safe-b)); max-height:70%; }
+}
+.chat.min { max-height:none; }
+.chat > header { background:var(--bar); color:var(--text); border-bottom:1px solid var(--border);
+  padding:0 14px; height:var(--tap);
+  display:flex; align-items:center; gap:8px; cursor:pointer; flex:0 0 auto; }
+.chat > header b { flex:1; font-weight:500; font-size:14px; }
+.chat .log { padding:12px 14px; overflow-y:auto; flex:1 1 auto; min-height:110px; }
+/* Scoped to .chat on purpose. The administrator's inbox also has a .msg, 380
+   lines further down, and an unscoped rule there was quietly putting a border
+   and the wrong margin on every chat bubble. */
+.chat .msg { margin-bottom:10px; font-size:14px; white-space:pre-wrap; }
+.chat .msg.me { text-align:right; color:var(--accent-text); }
+.prop { background:var(--tint-d); border:1px solid var(--tone-d); border-radius:8px; padding:10px; margin-top:8px; }
+.prop ul { margin:6px 0 10px; padding-left:20px; font-size:13.5px; }
+.chat .inp { display:flex; border-top:1px solid var(--bg-sunken); flex:0 0 auto; align-items:center; }
+.chat .inp input { flex:1; min-width:0; border:0; padding:0 14px; height:var(--tap);
+  font-size:16px; outline:none; }
+.chat .inp button { border:0; background:var(--accent); color:var(--accent-ink); width:56px; font-size:18px;
+  height:var(--tap); flex:0 0 auto; }
+
+/* Photographs sent to the assistant. */
+.chat .inp .clipbtn { background:transparent; color:var(--muted); width:var(--tap);
+  display:flex; align-items:center; justify-content:center; }
+.chat .inp .clipbtn:disabled { opacity:.35; }
+.chat .tray { display:flex; gap:8px; padding:8px 10px; overflow-x:auto; flex:0 0 auto;
+  border-top:1px solid var(--bg-sunken); background:var(--bg-sunken); }
+.chat .thumb { position:relative; flex:0 0 auto; }
+.chat .thumb img { display:block; width:56px; height:56px; object-fit:cover; border-radius:7px;
+  border:1px solid var(--border); }
+.chat .thumb button { position:absolute; top:-6px; right:-6px; width:20px; height:20px;
+  border-radius:50%; border:0; background:var(--text); color:var(--bg-raised); font-size:11px; line-height:1;
+  padding:0; display:flex; align-items:center; justify-content:center; }
+/* Sent photographs stay legible in the log — a 56px thumbnail of a chart is a
+   grey smudge, and the point is to check that the right page went up. */
+.msgpics { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; margin-bottom:8px; }
+.msgpics img { max-width:min(180px,60%); max-height:150px; border-radius:8px;
+  border:1px solid var(--border); }
+
+.err { color:var(--danger); font-size:13px; margin-top:10px; min-height:18px; }
+
+.center { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  color:var(--muted); font-size:14px; gap:10px; }
+.spin { width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--accent-text);
+  border-radius:50%; animation:sp .8s linear infinite; }
+@keyframes sp { to { transform:rotate(360deg); } }
+
+/* ---------------- modal forms (replacing prompt()) ---------------- */
+.modal-bg {
+  position:fixed; inset:0; background:rgba(38,50,56,.45); z-index:70;
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+@media (max-width:900px) { .modal-bg { align-items:flex-end; padding:0; } }
+.modal {
+  background:var(--bg-raised); border-radius:12px; width:100%; max-width:420px;
+  max-height:90%; display:flex; flex-direction:column; box-shadow:0 8px 30px rgba(0,0,0,.28);
+}
+@media (max-width:900px) {
+  .modal { border-radius:14px 14px 0 0; max-height:86%; padding-bottom:var(--safe-b); }
+}
+.modal header { display:flex; align-items:center; padding:12px 16px; border-bottom:1px solid var(--bg-sunken); }
+.modal header b { flex:1; font-size:16px; }
+.mbody { padding:16px; overflow-y:auto; }
+.mbody input, .mbody select {
+  width:100%; height:var(--tap); padding:0 11px; border:1px solid var(--border); border-radius:8px;
+  font-size:16px; background:var(--bg-raised);
+}
+.segmented { display:flex; gap:0; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+.segmented button {
+  flex:1; border:0; background:var(--bg-raised); height:var(--tap); color:var(--text); font-size:14px;
+  border-right:1px solid var(--border);
+}
+.segmented button:last-child { border-right:0; }
+.segmented button.on { background:var(--accent); color:var(--accent-ink); font-weight:600; }
+.picklist { display:flex; flex-direction:column; gap:6px; margin-top:6px;
+  max-height:230px; overflow-y:auto; }
+.pick {
+  text-align:left; border:1px solid var(--border); background:var(--bg-raised); border-radius:8px;
+  padding:9px 11px; display:flex; flex-direction:column; gap:2px; min-height:var(--tap);
+}
+.pick:active { background:var(--tint-a); }
+.pick b { font-size:14px; font-weight:600; }
+.pick span { font-size:12px; color:var(--muted); }
+
+/* The join dot draws its own stem straight up to the couple's bond line.
+   Doing this in CSS guarantees a true vertical — the same connector routed as
+   a graph edge came out as a short S because source and target were offset. */
+.unode { position:relative; }
+.unode::before {
+  content:''; position:absolute; left:50%; bottom:100%; transform:translateX(-50%);
+  /* --edge, not --border-strong: this stem and the routed edge below it are
+     one line to the reader, and they must not be two colours. */
+  width:1.6px; height:var(--stem,20px); background:var(--edge);
+}
+
+/* ---------------- media in the opened card ---------------- */
+.thumbs { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+.thumb { position:relative; width:76px; height:76px; border-radius:8px; overflow:hidden;
+  border:1px solid var(--border); background:var(--bg-raised); flex:0 0 auto; padding:0; }
+.thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.thumb.first { border-color:var(--accent-text); border-width:2px; }
+.thumb .badge { position:absolute; left:0; right:0; bottom:0; background:rgba(21,101,192,.85);
+  color:var(--bg-raised); font-size:9px; text-align:center; padding:1px 0; }
+.thumb .x, .mhead .x {
+  position:absolute; top:2px; right:2px; width:22px; height:22px; border:0; border-radius:50%;
+  background:rgba(0,0,0,.55); color:var(--bg-raised); font-size:12px; line-height:22px; padding:0;
+}
+.mhead .x { position:static; }
+.thumb.add { display:flex; align-items:center; justify-content:center; font-size:26px;
+  color:var(--muted); background:var(--bg-sunken); border-style:dashed; }
+.mrow { border:1px solid var(--border); border-radius:8px; padding:8px; margin-top:8px; }
+.mhead { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.mhead b { flex:1; font-size:13px; font-weight:600; word-break:break-all; }
+.mhead span { font-size:11px; color:var(--muted); white-space:nowrap; }
+.mrow audio, .mrow video { width:100%; display:block; border-radius:6px; }
+.mrow video { max-height:220px; background:var(--text); }
+.prog { position:relative; height:22px; background:var(--bg-sunken); border-radius:11px; overflow:hidden;
+  margin-top:10px; }
+.prog div { height:100%; background:var(--accent); transition:width .15s; }
+.prog span { position:absolute; inset:0; text-align:center; font-size:12px; line-height:22px;
+  color:var(--text); }
+
+.switch { display:flex; align-items:center; gap:10px; min-height:var(--tap); }
+.switch input { width:22px; height:22px; margin:0; flex:0 0 auto; accent-color:var(--accent-text); }
+.switch span { font-size:14px; }
+
+/* ---------------- settings tabs ---------------- */
+.stabs { display:flex; gap:0; border-bottom:1px solid var(--border); margin:-4px -16px 12px; padding:0 8px; }
+/* --tap, not 40px: the tab strip is the first thing a finger meets in this
+   panel and it sat 4px under the minimum in every engine and at every width. */
+.stabs button { border:0; background:transparent; color:var(--text-muted); height:var(--tap); padding:0 14px;
+  border-bottom:3px solid transparent; font-size:14px; }
+.stabs button.on { color:var(--accent-text); border-bottom-color:var(--accent-text); font-weight:600; }
+
+/* ---------------- trees list ---------------- */
+.treerow, .userrow { border:1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px; }
+.treerow .th, .userrow .th { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.treerow .th b, .userrow .th b { font-size:15px; }
+.treerow .n { font-size:11px; color:var(--muted); background:rgba(0,0,0,.06);
+  padding:1px 7px; border-radius:9px; }
+.role { font-size:11px; color:var(--bg-raised);
+  background:var(--accent); padding:2px 7px; border-radius:9px; }
+.role.off { background:var(--text-faint); }
+.off { color:var(--muted); text-decoration:line-through; }
+.sub { font-size:12px; color:var(--muted); margin-top:2px; }
+/* --tap, not 34px. The box is drawn small on purpose but the LABEL is what a
+   finger lands on, and at 34px it was under the minimum — measured, not
+   guessed. Same opt-out hmtrip had made with min-height:auto. */
+.switch.small { min-height:var(--tap); margin-top:6px; }
+.switch.small input { width:19px; height:19px; }
+.switch.small span { font-size:13px; }
+
+/* ---------------- admin matrix ---------------- */
+.matrix { overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--border);
+  border-radius:8px; }
+.matrix table { border-collapse:collapse; width:100%; font-size:13px; }
+.matrix th, .matrix td { padding:8px 10px; border-bottom:1px solid var(--bg-sunken); text-align:left;
+  vertical-align:middle; }
+.matrix th { background:var(--bg-sunken); font-weight:600; position:sticky; top:0; }
+.matrix .c { text-align:center; }
+.matrix .rot span { display:inline-block; max-width:80px; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap; }
+/* Native iOS checkboxes are already large; the extra scale() made them
+   oversized and pushed them off the column centre. Size them explicitly and
+   centre by layout instead of by transform. */
+.matrix input[type=checkbox] { width:20px; height:20px; margin:0 auto; display:block;
+  accent-color:var(--accent-text); }
+.matrix td.c, .matrix th.c { text-align:center; vertical-align:middle; width:1%;
+  white-space:nowrap; }
+.matrix input[type=checkbox]:disabled { opacity:.45; }
+
+/* Surname always on its own line under the given name. */
+.pcard .sn { font-weight:600; font-size:calc(13px * var(--card-scale, 1)); line-height:1.15; color:var(--text);
+  word-break:break-word; }
+
+/* ---------------- divergence badge + align dialog ---------------- */
+.divbadge { display:inline-flex; align-items:center; gap:6px; margin-top:10px;
+  border-radius:8px; padding:7px 12px; font-size:13px; border:1px solid; min-height:36px; }
+.divbadge.same { background:var(--tint-d); border-color:var(--tone-d); color:var(--success); }
+.divbadge.diff { background:var(--warn-bg); border-color:var(--warning); color:var(--warning); font-weight:600;
+  cursor:pointer; }
+.divbadge.diff:active { filter:brightness(.96); }
+
+.alignhead, .alignrow { display:grid; grid-template-columns:1fr 46px 1fr; gap:6px;
+  align-items:center; }
+.alignhead { font-size:12px; font-weight:600; color:var(--muted);
+  margin-bottom:4px; }
+.alignhead span:last-child { text-align:right; }
+.alignrow { padding:7px 0; border-bottom:1px solid var(--bg-sunken); }
+.alignrow .k { font-size:11px; color:var(--muted);
+  display:block; }
+.alignrow .v { font-size:14px; word-break:break-word; }
+.alignrow .side:last-child { text-align:right; }
+.alignrow.diff .v { font-weight:600; }
+.alignrow .mid { text-align:center; }
+.alignrow .eq { color:var(--border); }
+.takebtn { width:38px; height:32px; border-radius:8px; border:1px solid var(--warning);
+  background:var(--warn-bg); color:var(--warning); font-size:16px; line-height:1; }
+.takebtn.on { background:var(--accent); border-color:var(--accent-text); color:var(--bg-raised); }
+
+/* ---------------- social handles (person page only) ---------------- */
+.sociRow { display:grid; grid-template-columns:96px 1fr; gap:8px; align-items:center;
+  padding:4px 0; }
+.sociRow .k { font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; }
+.sociRow .inp { display:flex; align-items:center; border:1px solid var(--border); border-radius:8px;
+  background:var(--bg-raised); overflow:hidden; height:var(--tap); }
+.sociRow .pre { padding:0 2px 0 10px; color:var(--muted); font-size:15px; }
+.sociRow .inp input { border:0; height:100%; flex:1; min-width:0; padding:0 10px; font-size:16px; }
+
+/* ---------------- map ---------------- */
+.mapwrap { position:relative; }
+/* THE MAP HAD NO HEIGHT, ON EVERY PLATFORM, FOR ITS WHOLE LIFE.
+   `maplibre-gl.css` contains `.maplibregl-map{position:relative}` — the class
+   maplibre puts on this very element when it initialises — at specificity
+   (0,1,0), exactly the same as `.mapbox`, and it is imported LATER (the module
+   and its stylesheet are dynamically imported inside the effect, so they land
+   after the app bundle). Later wins at equal specificity, `position` became
+   `relative`, `inset:0` stopped meaning anything, and the container collapsed
+   to 0px. Measured: `.canvas.mapwrap` 756px, `.mapbox` 0px, every tile request
+   answering 200. Nothing was wrong with the data or the network.
+   It went unseen because nobody could put a pin on the map until 2026-08-24 —
+   the view had only ever shown "no one has a place yet".
+   Two defences, on purpose. `.mapwrap .mapbox` is (0,2,0) and outranks
+   maplibre's rule, which is the actual fix; `width/height:100%` is the belt to
+   its braces, so that if some future version forces `position:relative` again
+   the box still fills its parent instead of vanishing.
+   Same shape as hmtrip's `.bar>label.btn` (0,2,1) beating `.bar>.u3` (0,2,0):
+   a selector more specific than the rule written to beat it is the whole bug. */
+.mapwrap .mapbox { position:absolute; inset:0; width:100%; height:100%; }
+.mapmsg { background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; padding:14px 16px;
+  max-width:420px; font-size:14px; text-align:center; }
+/* The place card: the SAME card the canvas draws, in a sheet over the map.
+   Bottom-anchored and clear of the safe area, the way a maps app does it —
+   tapping a pin asks "who is this?", and answering it by covering the map with
+   the full editing panel loses the thing you were looking at. */
+.mapcard {
+  position:absolute; left:50%; transform:translateX(-50%);
+  bottom:calc(14px + var(--safe-b)); z-index:36;
+  display:flex; align-items:center; gap:10px;
+  background:var(--bg-raised); border:1px solid var(--border); border-radius:14px;
+  padding:10px; box-shadow:0 6px 24px rgba(0,0,0,.28);
+  max-width:calc(100% - 24px);
+}
+/* The card is a canvas node normally, sized by --card-scale; on the map it is
+   read at arm's length rather than at whatever the tree is zoomed to, so it is
+   pinned to the smallest grade and left alone. */
+.mapcard .pcard { --card-scale:1.14; position:static; cursor:default; }
+.mapcardact { display:flex; flex-direction:column; gap:6px; }
+.mapcardact .btn { width:var(--control-h); height:var(--control-h); padding:0;
+  display:flex; align-items:center; justify-content:center; }
+
+.mpin { width:20px; height:20px; border-radius:50% 50% 50% 0; transform:rotate(-45deg);
+  border:2px solid var(--bg-raised); box-shadow:0 1px 4px rgba(0,0,0,.4); cursor:pointer; padding:0; }
+.mpin.m { background:var(--male-br); }
+.mpin.f { background:var(--female-br); }
+.mpin.u { background:var(--unknown-br); }
+
+/* ---------------- timeline (lifespan chart) ---------------- */
+.tlwrap { display:flex; flex-direction:column; }
+.tlbar { display:flex; align-items:center; gap:8px; padding:6px 12px; background:var(--bg-raised);
+  border-bottom:1px solid var(--bg-sunken); font-size:13px; color:var(--muted); flex:0 0 auto; }
+.tlbar .spacer { flex:1; }
+.tlbar .warn { color:var(--warning); }
+.tlbar .btn { height:32px; padding:0 12px; }
+.tlscroll { flex:1 1 auto; overflow:auto; -webkit-overflow-scrolling:touch; position:relative; }
+.tlinner { position:relative; }
+.tlaxis { position:sticky; top:0; height:26px; background:var(--bg-raised); border-bottom:1px solid var(--bg-sunken);
+  z-index:2; }
+.tlaxis .tick { position:absolute; top:5px; font-size:11px; color:var(--muted);
+  transform:translateX(-50%); font-variant-numeric:tabular-nums; }
+.tlrow { position:absolute; left:0; right:0; height:26px; display:flex; align-items:center; }
+/* Every other row is tinted across the FULL scrollable width, which is the
+   whole point: the bar can be a screen and a half to the right of the name, and
+   a band that stopped at the viewport edge would stop exactly where it is
+   needed. `--bg-sunken` rather than a hand-mixed alpha, so it inverts with the
+   theme instead of being a light wash painted on a dark page. */
+.tlrow.alt, .tlrow.alt .tlname { background:var(--bg-sunken); }
+/* The band has to run THROUGH the name column, not start after it. `.tlname`
+   is sticky with its own opaque background, so without this the tint began at
+   the 190px mark and the one place the eye starts from — the name — was the
+   one place with no band. */
+/* And the row under the pointer lights up as a whole. Pointer only — a phone
+   has no hover, and there the band plus tapping the name is the answer. */
+@media (hover: hover) {
+  .tlrow:hover { background:var(--bg-active); }
+  .tlrow:hover .tlname { background:var(--bg-active); }
+}
+.tlname { position:sticky; left:0; z-index:1; width:190px; flex:0 0 190px; text-align:left;
+  border:0; background:var(--bg-raised); font-size:12.5px;
+  /* A solid column, not a fade. The fade existed to soften the edge against a
+     plain track; against a BANDED track it made every other row's name sit on
+     a half-transparent strip of the wrong colour. A hard edge with the band
+     behind it reads as a table, which is what this is. */
+  box-shadow:1px 0 0 var(--bg-sunken);
+  padding:0 8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+.tltrack { position:relative; height:26px; }
+.tlbarr { position:absolute; top:5px; height:16px; border-radius:8px; opacity:.9;
+  display:flex; align-items:center; }
+.tlbarr.m { background:var(--tone-a); border:1px solid var(--male-br); }
+.tlbarr.f { background:var(--tone-d); border:1px solid var(--female-br); }
+.tlbarr.u { background:var(--border); border:1px solid var(--unknown-br); }
+/* still living: the bar fades out instead of ending in a hard edge */
+.tlbarr.open { border-right:0; -webkit-mask-image:linear-gradient(90deg,var(--text) 75%,transparent);
+  mask-image:linear-gradient(90deg,var(--text) 75%,transparent); }
+/* death known, birth not: fade the start */
+.tlbarr.ustart { border-left:0; -webkit-mask-image:linear-gradient(90deg,transparent,var(--text) 25%);
+  mask-image:linear-gradient(90deg,transparent,var(--text) 25%); }
+.tlbarr .lbl { font-size:10px; color:var(--text); padding:0 6px; white-space:nowrap;
+  font-variant-numeric:tabular-nums; }
+
+/* ---------------- event stream ---------------- */
+.eswrap { display:flex; flex-direction:column; }
+.esscroll { flex:1 1 auto; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(80px + var(--safe-b)); }
+.esdec { position:sticky; top:0; background:var(--bg-sunken); color:var(--text-muted); font-size:12px;
+  font-weight:600; padding:5px 14px; border-bottom:1px solid var(--border); z-index:1;
+  font-variant-numeric:tabular-nums; }
+.esrow { display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left;
+  border:0; background:transparent; padding:9px 14px; border-bottom:1px solid var(--bg-sunken);
+  min-height:var(--tap); }
+.esrow:active { background:var(--bg-sunken); }
+.esrow .yr { width:56px; flex:0 0 56px; font-variant-numeric:tabular-nums; font-size:13px;
+  color:var(--text); font-weight:600; padding-top:1px; }
+.esrow .ico { width:22px; flex:0 0 22px; text-align:center; font-size:15px; }
+.esrow .ico.m { color:var(--male-br); }
+.esrow .ico.f { color:var(--female-br); }
+.esrow .ico.u { color:var(--unknown-br); }
+.esrow .body { display:flex; flex-direction:column; min-width:0; }
+.esrow .nm { font-size:14px; font-weight:600; word-break:break-word; }
+.esrow .what { font-size:12px; color:var(--muted); }
+/* estimates are visually a different class of thing, never mistakable for fact */
+.esrow.est { background:repeating-linear-gradient(135deg,var(--bg-raised) 0 8px,var(--bg-sunken) 8px 16px); }
+.esrow.est .yr { color:var(--warning); font-weight:500; font-style:italic; }
+.esrow.est .nm { font-weight:500; }
+.esrow.death .ico { opacity:.75; }
+
+/* ---------------- add-person entry point ---------------- */
+.segmented.wrap { flex-wrap:wrap; }
+.segmented.wrap button { flex:1 1 45%; border-bottom:1px solid var(--border); }
+.anchorbox { display:flex; align-items:center; gap:10px; border:1px solid var(--border);
+  border-radius:8px; padding:8px 10px; min-height:var(--tap); }
+.anchorbox b { flex:1; font-size:14px; }
+.anchorbox .btn { height:32px; padding:0 12px; }
+
+/* An archived tree stays listed in settings — that is the only place it can be
+   brought back from — but should not look live. */
+.treerow.arch { opacity:.62; }
+.treerow .role.arch { background:var(--bg-sunken); color:var(--text-muted); }
+
+/* Settings -> Translations */
+.langtable { display:flex; flex-direction:column; gap:2px; margin:6px 0 10px; }
+.langrow { display:flex; align-items:center; gap:8px; padding:7px 10px;
+  background:var(--bg-sunken); border:1px solid var(--bg-sunken); border-radius:8px; font-size:13px; }
+.langrow .code { color:var(--muted); font-family:ui-monospace,monospace; font-size:12px; }
+.langrow .n { margin-left:auto; color:var(--muted); font-size:12px; white-space:nowrap; }
+/* an <a> styled as .btn needs the line-height a <button> gets for free */
+a.btn { display:inline-flex; align-items:center; justify-content:center;
+  text-decoration:none; width:auto; padding:0 14px; }
+
+/* ---------------- help, contact, inbox ---------------- */
+/* The "?" button (.hbtn) is gone: Help is inside About, behind the account button. */
+.helpbody { padding-top:10px; }
+.helprow { display:flex; flex-direction:column; gap:2px; padding:9px 0;
+  border-bottom:1px solid var(--border); }
+.helprow b { font-size:13.5px; }
+.helprow span { font-size:13px; color:var(--muted); line-height:1.45; }
+
+textarea { width:100%; min-width:0; padding:9px 11px; border:1px solid var(--border);
+  border-radius:8px; font:inherit; font-size:16px; resize:vertical; background:var(--bg-raised);
+  color:var(--text); }
+.chip { display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 10px;
+  background:var(--bg-sunken); border-radius:14px; font-size:12.5px; max-width:100%; }
+.chip button { border:0; background:transparent; padding:0 4px; font-size:13px;
+  color:var(--muted); }
+.sentbox { padding:14px; background:var(--tint-d); border:1px solid var(--tone-d);
+  border-radius:10px; display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+
+.badge { display:inline-block; min-width:20px; margin-left:8px; padding:0 6px;
+  background:var(--accent); color:var(--accent-ink); border-radius:10px; font-size:11.5px;
+  line-height:20px; text-align:center; font-weight:700; }
+/* .inmsg, not .msg: the chat log 350 lines up already owns .msg, and the two
+   collided — this block's border and margin were landing on every chat bubble
+   while the chat's own font-size won, so neither rule was fully in effect. */
+.inmsg { border:1px solid var(--bg-sunken); border-radius:9px; margin-bottom:6px; overflow:hidden; }
+.inmsg .mrow { display:flex; align-items:center; gap:8px; width:100%; padding:10px 11px;
+  background:var(--bg-raised); border:0; text-align:left; font-size:13px; }
+/* unread is bold, per the brief — the whole row, not a dot you have to hunt for */
+.inmsg.unread .mrow { font-weight:700; background:var(--tint-a); }
+.inmsg .who { flex:0 0 auto; }
+.inmsg .clip { color:var(--muted); font-size:12px; }
+.inmsg .when { margin-left:auto; color:var(--muted); font-size:11.5px; white-space:nowrap; }
+.mdetail { padding:11px; border-top:1px solid var(--bg-sunken); display:flex;
+  flex-direction:column; gap:8px; align-items:flex-start; }
+.mdetail pre { margin:0; white-space:pre-wrap; word-break:break-word; font:inherit;
+  font-size:13.5px; }
+
+.crash { position:fixed; inset:0; display:grid; place-items:center; padding:20px;
+  background:var(--bg); z-index:999; }
+.crash .box { max-width:520px; background:var(--bg-raised); border:1px solid var(--border);
+  border-radius:12px; padding:18px; }
+.crash pre { white-space:pre-wrap; word-break:break-word; background:var(--bg-sunken);
+  border:1px solid var(--bg-sunken); border-radius:8px; padding:10px; font-size:12px;
+  user-select:text; max-height:200px; overflow:auto; }
+
+/* Minimap docked beside the zoom column instead of opposite it — on the right
+   it sat under the add and chat buttons, which is exactly where thumbs go. */
+.react-flow__minimap { left:56px !important; right:auto !important; bottom:15px !important;
+  margin:0 !important; border-radius:8px; border:1px solid var(--border);
+  /* React Flow paints its own white background and a light mask. Untouched,
+     the minimap was a bright white slab in the bottom-left of a near-black
+     canvas — the single loudest thing on the screen in dark mode, and it is
+     the one control you are not looking at. */
+  background:var(--panel) !important; }
+.react-flow__minimap-mask { fill:var(--bg-sunken); fill-opacity:.65; }
+
+/* The floating add and chat buttons are position:fixed at z-index 35, so they
+   punched through dialogs and sat on top of the text. A dialog is modal:
+   nothing belongs above it. The backdrop owns the stacking. */
+.modal-bg { z-index:90; }
+
+/* Export menu: grouped, because six formats in one flat row reads as noise. */
+.exportmenu { border:1px solid var(--bg-sunken); border-radius:9px; padding:9px 10px;
+  margin:4px 0 6px; background:var(--bg-sunken); }
+.eg { font-size:12px; font-weight:600;
+  color:var(--muted); margin:11px 0 5px; }
+.eg:first-child { margin-top:2px; }
+/* Nesting shown with a rule and an indent rather than a half-pixel of type
+   size — at 10px, size alone cannot carry the hierarchy. */
+.subsec { margin:2px 0 4px 3px; padding-left:11px; border-left:2px solid var(--bg-sunken); }
+/* The two-factor secret, for somebody typing it into an authenticator by hand.
+   Monospace so the groups line up, `user-select:all` so one tap takes the
+   whole thing rather than one group, and WRAPPING: 32 characters do not fit a
+   phone on one line and a secret that runs off the edge is one you cannot
+   read. `word-break:break-all` would split a group across lines, so it wraps
+   on the spaces that are already there. */
+.seccode { font-family:var(--font-mono); font-size:14px; line-height:1.7;
+           letter-spacing:.06em; user-select:all; margin:8px 0 4px;
+           padding:8px 10px; border-radius:var(--radius-sm); background:var(--bg-sunken); }
+.subsec .hint { font-size:11.5px; }
+/* Inside the export box the group labels are already visually contained, so
+   they take the type but not the indent. */
+.exportmenu .eg { margin:4px 0 5px; }
+.exportmenu .hint { margin-bottom:6px; }
+
+/* Destructive actions look destructive. */
+.btn.danger { background:var(--danger); color:var(--bg-raised); border-color:var(--danger); }
+.btn.sec.danger { background:var(--err-bg); color:var(--danger); border-color:var(--danger); }
+.plan { margin:6px 0 10px; padding-left:18px; font-size:13px; line-height:1.6; }
+.plan li.bad { color:var(--danger); font-weight:600; }
+
+/* The minimap, flush in the bottom-left corner now that the zoom column that
+   used to sit beside it is gone, with recenter in ITS corner: the two controls
+   that answer "where am I" are one object rather than two. */
+.minimapwrap { position:absolute; left:calc(10px + var(--safe-l));
+  bottom:calc(10px + var(--safe-b)); z-index:36; }
+.minimapwrap .react-flow__minimap { position:static !important; margin:0 !important; }
+/* 44px, NOT 30 (hmkit audit, 2026-09-12). It was 30x30 at every width - the
+   only control in this app under the floor, measured in a browser rather than
+   read out of this file. The floor is not negotiable on a touch surface, and
+   this button sits in the bottom-left corner of a CANVAS, which is the one
+   place a mis-tap costs you your position on the tree.
+   Same finding as the 42px text-size fab in :v104; that one was two pixels
+   under and this was fourteen. */
+.minimapwrap .recenter {
+  position:absolute; right:4px; bottom:4px;
+  width:var(--control-h); height:var(--control-h); padding:0; border-radius:7px;
+  background:var(--bg-raised); color:var(--text); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 1px 4px rgba(0,0,0,.22);
+}
+.minimapwrap .recenter:active { filter:brightness(.94); }
+
+/* The settings panel's one Save, stuck to the bottom of the scrolling body.
+   `position:sticky` rather than fixed: it stays inside the sheet, so it does
+   not float over the canvas when the sheet is shut, and it needs no knowledge
+   of the sheet's height. */
+.savebar { position:sticky; bottom:0; z-index:2; display:flex; justify-content:flex-end;
+  gap:8px; padding:10px 0 calc(4px + var(--safe-b));
+  margin-top:10px; background:linear-gradient(to bottom,
+    rgba(0,0,0,0) 0, var(--bg-raised) 12px, var(--bg-raised) 100%); }
+
+/* The viewport readout in Help: monospace so four numbers read as four
+   numbers, and wrapping rather than clipping — it is read out loud, not
+   admired. */
+.helprow .mono { font-family:var(--font-mono); font-size:12px; line-height:1.5;
+  white-space:pre-wrap;
+  color:var(--text-muted); word-break:break-word; }
+
+/* ---------------- review queue ---------------- */
+/* Completeness, at the top of the review sheet. */
+.cmp { margin:2px 0 12px; padding:10px 11px; border:1px solid var(--bg-sunken);
+  border-radius:10px; background:var(--bg-sunken); }
+.cmphead { display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  flex-wrap:wrap; }
+.cmphead b { font-size:15px; }
+.cmpbar { display:block; height:7px; border-radius:4px; background:var(--bg-sunken);
+  overflow:hidden; margin-top:7px; }
+.cmpbar i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+.cmpbar.sm { height:5px; margin:0; flex:1 1 auto; min-width:44px; }
+.cmpfields { display:flex; flex-direction:column; gap:4px; margin-top:9px; }
+.cmpf { display:flex; align-items:center; gap:8px; font-size:11.5px; color:var(--muted); }
+.cmpk { flex:0 0 84px; }
+.cmpn { flex:0 0 auto; font-variant-numeric:tabular-nums; }
+
+.rvfilter { margin:6px 0 10px; }
+.rvfilter .btn.on { background:var(--accent); color:var(--accent-ink); border-color:var(--accent-text); }
+.rvfilter .n { margin-left:5px; opacity:.75; font-size:11.5px; }
+.rvlist { display:flex; flex-direction:column; gap:6px; }
+.rvrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center;
+  padding:9px 10px; border:1px solid var(--bg-sunken); border-radius:9px; background:var(--bg-raised); }
+.rvwho { flex:1 1 190px; min-width:0; display:flex; flex-direction:column; gap:1px; }
+.rvwho .lnk { background:none; border:0; padding:0; text-align:left; font-weight:600;
+  font-size:13.5px; color:var(--accent-text); }
+.rvwhat { font-size:11.5px; color:var(--muted); }
+.rvfix { display:flex; gap:6px; align-items:center; flex:0 1 auto; flex-wrap:wrap; }
+.rvfix select, .rvfix input { height:var(--tap); width:auto; min-width:96px; }
+.rvfix .btn { height:var(--tap); padding:0 12px; }
+@media (max-width:560px) {
+  .rvfix { flex:1 1 100%; }
+  .rvfix input { flex:1 1 90px; }
+}
+
+/* ---------------- admin: ops ---------------- */
+.opsgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(88px,1fr));
+  gap:6px; margin:4px 0 6px; }
+.opscell { background:var(--bg-sunken); border:1px solid var(--bg-sunken); border-radius:8px;
+  padding:8px 9px; display:flex; flex-direction:column; gap:1px; min-width:0; }
+.opscell b { font-size:17px; line-height:1.1; }
+.opscell span { font-size:10.5px; color:var(--muted); overflow-wrap:anywhere; }
+.bklist { display:flex; flex-direction:column; gap:4px; margin:4px 0 8px; }
+.bkrow { display:flex; align-items:center; gap:8px; padding:6px 9px;
+  border:1px solid var(--bg-sunken); border-radius:8px; font-size:12.5px; }
+.bkrow .nm { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; font-family:ui-monospace,monospace; }
+.bkrow .sz { color:var(--muted); white-space:nowrap; }
+/* These two are ↓ (download) and ✕ (delete a backup) sitting side by side, and
+   at 32px they were both under the minimum on a phone — one of them destroys a
+   backup. The glyph stays small; the target does not. */
+.bkrow .btn { height:var(--tap); min-width:var(--tap); padding:0 8px; }
+
+/* ---------------- admin: records ---------------- */
+.reclist { display:flex; flex-direction:column; gap:4px; margin:6px 0 10px; }
+.recrow { border:1px solid var(--bg-sunken); border-radius:9px; overflow:hidden; background:var(--bg-raised); }
+.recrow.bad { border-color:var(--danger); background:var(--err-bg); }
+.rechead { display:flex; align-items:center; gap:7px; width:100%; padding:8px 10px;
+  border:0; background:transparent; text-align:left; font-size:13px; flex-wrap:wrap; }
+.rechead .rid { font-family:ui-monospace,monospace; font-size:11.5px; color:var(--muted); }
+.rechead .rnm { font-weight:600; flex:1 1 auto; min-width:0; }
+.rechead .amp { color:var(--muted); font-weight:400; }
+.rechead .rmeta { font-size:11px; color:var(--muted); white-space:nowrap; }
+.role.bad { background:var(--err-bg); color:var(--danger); }
+.recbody { padding:10px; border-top:1px solid var(--bg-sunken); display:flex;
+  flex-direction:column; gap:6px; }
+.mergebox { margin-top:6px; padding:9px 10px; background:var(--bg-sunken);
+  border:1px solid var(--bg-sunken); border-radius:8px; }
+.mergebox b { font-size:12.5px; }
+
+/* ---------------- offline ---------------- */
+/* Amber, not red: being offline is a STATE, not a failure. Red is what this
+   app uses when a save was refused, and spending it on "no signal" would make
+   the real errors mean less. Uses the shared tone/tint roles, so it follows
+   the theme like everything else. */
+/* THE STALE-BUILD STRIP (design/webapp.md §5b). Same shape as the offline
+   strip below — a row that blocks nothing — in blue rather than amber: this is
+   information, not a fault, and amber is already spoken for by "you have no
+   connection", which is the state people will see in the same corner.
+
+   THE BUTTON KEEPS THE 44px FLOOR and the strip is therefore taller than the
+   offline one. Deliberate: the offline strip's retry is a convenience (the app
+   retries by itself when the connection returns), while this button is the
+   only way out of a stale shell on a phone — a control that is the single
+   answer to the message beside it cannot be an 18px underlined word. It is on
+   screen only while the app is out of date, and pressing it is what removes
+   it. */
+.stalebar {
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:12px;
+  background:var(--tint-a); color:var(--tone-a);
+  border-bottom:1px solid var(--tone-a);
+  padding:4px calc(10px + var(--safe-r)) 4px calc(10px + var(--safe-l));
+  font-size:var(--text-xs); font-weight:500; z-index:31;
+}
+.stalebar button {
+  min-height:var(--tap); padding:0 16px; border-radius:var(--radius);
+  background:var(--tone-a); color:var(--bg); border:0;
+  font:inherit; font-weight:600; cursor:pointer; white-space:nowrap;
+}
+
+/* The question whether to keep a copy on this device, and what became of kept changes (Carry.tsx). */
+.offlinebar {
+  flex:0 0 auto; display:flex; align-items:center; justify-content:center; gap:10px;
+  background:var(--tint-b); color:var(--tone-b);
+  border-bottom:1px solid var(--tone-b);
+  padding:7px calc(10px + var(--safe-r)) 7px calc(10px + var(--safe-l));
+  font-size:var(--text-xs); font-weight:500; z-index:31;
+}
+.offlinebar .lnk {
+  background:none; border:0; padding:0; color:inherit;
+  text-decoration:underline; font:inherit; cursor:pointer;
+}
+/* Settings > On this device: the operations not sent yet (Carry.tsx). */
+.outbox { display:flex; flex-direction:column; gap:10px; margin-top:10px; }
+.outop { border-top:1px solid var(--border); padding-top:8px; }
+.outact { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+
+/* The pre-session waiting room: same centred box as the loading state, but
+   stacked, because it has something to say and something to press. */
+.offlinestart { flex-direction:column; gap:10px; text-align:center; padding:0 24px; }
+.offlinestart b { font-size:var(--text-lg); color:var(--text); }
+.offlinestart .hint { max-width:34ch; }
+
+/* Relatives in the details sheet. `.rel` rows are now one person each, in
+   three labelled blocks, so the only extra they carry is which marriage a
+   child came from — quiet, and only shown when there is more than one. */
+.rel.muted { color:var(--text-faint); }
+.relwith { color:var(--text-muted); font-size:var(--text-xs); margin-left:6px; }
+.relwith .lnk { font-size:inherit; }
+
+/* ---------------- radial menu ---------------- */
+/* A full-screen catcher so a tap anywhere dismisses, with the ring drawn in
+   VIEWPORT coordinates on top of it. The buttons are positioned against the
+   tapped card's screen rectangle by the component; CSS only makes them round,
+   reachable and legible over whatever they land on. */
+.radial { position:fixed; inset:0; z-index:70; background:transparent; }
+/* Ring the card so it is obvious who the six actions belong to. */
+.radialcard {
+  position:fixed; border-radius:7px; pointer-events:none;
+  outline:3px solid var(--accent); outline-offset:2px;
+  box-shadow:0 0 0 9999px rgba(0,0,0,.28);
+}
+/* Words, not pictures — see the note at the top of RadialMenu.tsx. Two short
+   lines, centred, in a rounded rect narrow enough to sit beside a card. */
+.rbtn {
+  position:fixed; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:0; line-height:1.08;
+  border-radius:10px; border:1px solid var(--border);
+  background:var(--bg-raised); color:var(--text);
+  box-shadow:0 3px 12px rgba(0,0,0,.28); cursor:pointer; padding:2px 3px;
+  font-size:11.5px; font-weight:600; text-align:center; overflow:hidden;
+}
+.rbtn span { display:block; white-space:nowrap; }
+.rbtn:active { transform:scale(.94); }
+.rbtn.busy { opacity:.6; }
+/* The middle target — the most-wanted action, on the card, where the finger
+   already is. Accent-filled so the ring reads as one object with a primary
+   action rather than six equal buttons. */
+.rbtn.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent;
+  font-size:12.5px; }
+.rbtn.danger { color:var(--danger); border-color:var(--danger); }
+/* Same visual weight as .danger, different meaning. Recording a divorce is a
+   fact, not a deletion, so it is outlined in the accent rather than in red —
+   two red buttons side by side on one ring is an invitation to mis-tap. */
+.rbtn.mark { color:var(--accent-text); border-color:var(--accent); border-width:2px; }
+
+/* ---------------- focus view ---------------- */
+
+
+/* The positioned ancestor for anything that floats over the tree. Without it
+   the size button anchors to the PAGE, lands on the help button in the top bar,
+   and the canvas below it collapses to no height at all. */
+.viewwrap { flex:1 1 auto; min-height:0; position:relative; display:flex; }
+.viewwrap > .canvas { flex:1 1 auto; min-width:0; }
+
+
+/* ---------------- delete a person ---------------- */
+/* Last on the card, and visually walled off. The wall is the point: every
+   other control here edits, this one destroys, and the two should not look
+   like neighbours. */
+.dangerzone { margin-top:26px; padding-top:14px; border-top:1px solid var(--border); }
+.btn.sec.danger { color:var(--danger); border:1px solid var(--danger); background:transparent; }
+.confirmbox { border:1px solid var(--danger); border-radius:10px; padding:11px 12px;
+  background:var(--err-bg); }
+.confirmbox b { display:block; font-size:var(--text-md); }
+.confirmbox .hint { margin-top:4px; }
+/* The second ask is louder than the first, because it is the one that means it. */
+.confirmbox.hard { border-width:2px; }
+.confirmbox.hard b { font-size:var(--text-lg); }
+
+/* A divorced marriage. THE WHOLE ROW recedes, not just the word: styling only
+   the "(divorced)" marker left the name in full accent colour, so nothing
+   about the row looked any different at a glance — which is the moment the
+   distinction is supposed to be readable.
+   Faded, not struck through: it happened, it is part of the record, and it is
+   not an error. */
+.rel.isdivorced { opacity:.55; }
+.rel.isdivorced .lnk { color:var(--text-muted); }
+.divorced { color:var(--text-muted); font-weight:400; font-style:italic; }
+
+/* And on the canvas: a dissolved marriage is drawn as a broken, faded bond.
+   The two CARDS keep their colour — a person is not greyed out because a
+   marriage ended, and either of them may still be in a current one. */
+.react-flow__edge.divorced path { stroke-dasharray:6 5; opacity:.45; }
+
+/* ---------------- access matrix ---------------- */
+/* Users down, trees across. The name column is sticky so a row keeps its
+   person while the trees scroll away to the right. */
+.acl { border-collapse:separate; border-spacing:0; }
+.acl th, .acl td { padding:7px 10px; border-bottom:1px solid var(--border); }
+.acl th.c, .acl td.c { text-align:center; min-width:74px; }
+/* A 20px box in a 74px cell was the smallest control in the app and the one
+   pressed most often in a row — a permission grid, on a phone, in a table that
+   scrolls sideways. The LABEL is the target and fills the cell, so the 44px
+   floor is met without drawing a bigger checkbox; the cell's own padding goes,
+   or the row grows to 58px for nothing. Found by running shot_folds.py while
+   changing something else: verify_taps.py measured buttons and no inputs at
+   all, so the smallest controls here were outside the tap-target harness. */
+.acl td.c { padding:0; }
+.acl td.c label.ck { display:flex; align-items:center; justify-content:center;
+  min-height:var(--tap); min-width:44px; margin:0 auto; cursor:pointer; }
+.acl td.c input[type=checkbox] { width:22px; height:22px; margin:0;
+  accent-color:var(--accent-text); }
+.acl th.c b { display:block; font-size:var(--text-xs); }
+.acl .who { position:sticky; left:0; background:var(--bg-raised); text-align:left;
+  min-width:118px; z-index:1; border-right:1px solid var(--border); }
+.acl .who b { display:block; }
+.acl .sub { font-size:var(--text-xs); color:var(--text-muted); }
+.acl .off { text-decoration:line-through; color:var(--text-faint); }
+.acl .ownermark { color:var(--accent); font-size:15px; }
+/* Tree-level facts, below the grid and greyed: they are about the column, not
+   about any of the people above. */
+.acl tr.treeprops td { background:var(--bg-sunken); }
+
+/* ── FOLDS ─────────────────────────────────────────────────────────────────
+   Settings and Administration fold: a section, and inside a list, a row.
+   Component and the <details> reasoning: components/Fold.tsx. Shared rule:
+   hmkit blocks/settings.md → "The fold".
+
+   The section heading deliberately keeps `label.f`'s type — 13px bold, sentence case,
+   the hierarchy documented above — because what the apps share here is the
+   STRUCTURE, not the type scale. */
+.foldsec, .folditem { border:1px solid var(--border); border-radius:8px; }
+.foldsec { margin:8px 0; background:var(--bg-raised); }
+.folditem { margin:6px 0; background:var(--bg); }
+.foldsec > summary, .folditem > summary {
+  display:flex; align-items:center; gap:8px; cursor:pointer;
+  min-height:var(--tap);                 /* the summary IS the tap target */
+  padding:0 11px; border-radius:8px; list-style:none;
+}
+/* Both halves are needed: ::marker for Chromium/Gecko, the -webkit- pseudo for
+   WebKit, which still ships its own triangle. */
+.foldsec > summary::-webkit-details-marker,
+.folditem > summary::-webkit-details-marker { display:none; }
+.foldsec > summary::marker, .folditem > summary::marker { content:""; }
+.foldsec > summary:hover, .folditem > summary:hover { background:var(--bg-sunken); }
+.foldsec > summary:focus-visible, .folditem > summary:focus-visible {
+  outline:2px solid var(--accent-text); outline-offset:-2px;
+}
+.foldsec > summary .ftitle {
+  font-size:13px; font-weight:700; color:var(--text-muted); flex:0 0 auto;
+}
+.folditem > summary .ftitle { font-size:15px; font-weight:600; flex:0 0 auto; }
+/* A rotated border rather than a glyph: ▾ is missing from some system fonts
+   and an emoji triangle sizes differently per platform. */
+.foldsec > summary::after, .folditem > summary::after {
+  content:""; margin-left:auto; flex:0 0 auto; width:7px; height:7px;
+  border-right:2px solid var(--text-muted); border-bottom:2px solid var(--text-muted);
+  transform:rotate(45deg) translate(-2px,-2px); transition:transform .15s ease;
+}
+.foldsec[open] > summary::after, .folditem[open] > summary::after {
+  transform:rotate(-135deg) translate(-2px,-2px);
+}
+.fold-body { padding:2px 11px 11px; border-top:1px solid var(--bg-sunken); padding-top:8px; }
+/* label.f is the section heading; inside a fold the fold IS the heading, so the
+   first one must not add a second gap above itself. */
+.fold-body > label.f:first-child { margin-top:2px; }
+/* A CLOSED SUMMARY MUST SAY HOW MUCH IS INSIDE. Without it you open every fold
+   to find the one with something in it. */
+.fold-n {
+  flex:0 0 auto; font-size:11px; font-weight:700; color:var(--text-muted);
+  background:var(--bg-sunken); border-radius:10px; padding:1px 7px;
+  min-width:1.7em; text-align:center;
+}
+/* Ink is --bg, not white: --warning inverts between light and dark. */
+.fold-n.attn { background:var(--warning); color:var(--bg); }
+/* THE TRAFFIC LIGHT, AND IT DIFFERS IN FILL AS WELL AS HUE.
+   Red and green are the pair a colour-blind reader cannot separate, and this
+   app's accent sits beside --danger on the wheel — tokens.css says so, because
+   a control once relied on that difference. So the three states are a ring, a
+   half and a solid: still three things in greyscale, at 9px, and printed. The
+   word is beside them in the summary; this dot is never the only carrier.
+   hmkit blocks/ui.md → "The traffic light". */
+.statedot {
+  flex:0 0 auto; width:9px; height:9px; border-radius:50%;
+  border:2px solid var(--danger); background:transparent;
+}
+.statedot.dot-ready { border-color:var(--warning);
+  background:linear-gradient(to right, var(--warning) 50%, transparent 50%); }
+.statedot.dot-live  { border-color:var(--success); background:var(--success); }
+/* What you scan for, truncated — a folded row that wraps has saved nothing.
+   min-width:0 is what lets the ellipsis happen inside a flex row at all. */
+.fold-sub {
+  flex:1 1 0; min-width:0; font-size:12.5px; color:var(--text-muted);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+/* Inside a fold a person's row is the fold itself, so it drops its own box. */
+.folditem .userrow, .folditem .treerow { border:0; padding:0; margin:0; }
+
+/* ── ONE CARD, AND THE PHOTO TAKES WIDTH ONLY WHEN THERE IS ONE ───────────
+   The stacked orientation and the hide-photographs switch were removed on
+   2026-08-24. Between them they made four card shapes, and this block was the
+   evidence that four was too many: it carried a rule about which of two equal
+   specificities won, because `.stacked .pcard` and `.nophoto .pcard` could
+   both apply and the answer depended on which was written later.
+
+   THE TWO NUMBERS HERE MUST MATCH cardBox() in layout.ts. elk reserves the
+   space from there and this rule draws into it; if they disagree the cards
+   overlap, which is why both carry the same warning. */
+/* A PERSON WITH NO PHOTOGRAPH gets a narrower card, not a hatched frame where
+   a face would go. 184 − the 64 square = 120. */
+.pcard.nopic { width:calc(120px * var(--card-scale, 1)); }
+/* Where the marriage bond meets a card. One card height now, so this is both
+   the middle of the card and the middle of the text block. Must equal
+   `bondMid` in layout.ts. */
+.pcard { --bond-mid:calc(32px * var(--card-scale, 1)); }
+
+/* THE EMPTY STATE IS A REAL SCREEN, so it gets real design — the one view
+   guaranteed to be seen by every new deployment should not be the one styled
+   as a `<p class="muted">` (hmkit blocks/onboarding.md §3). It fills the view
+   field rather than the window: the bar above it stays, because settings and
+   sign-out have to remain reachable from here.
+
+   16px on every field, everywhere, and it is not a preference: iOS zooms the
+   viewport when a focused input is smaller, and the page never zooms back. */
+.start { flex:1; display:flex; align-items:center; justify-content:center;
+  padding:24px; min-height:0; }
+.startbox { text-align:center; max-width:340px; width:100%; }
+.startmark { width:56px; height:56px; margin:0 auto 14px; display:block; opacity:.9; }
+.startbox h2 { margin:0 0 6px; font-size:20px; }
+.startbox p { margin:0 0 18px; color:var(--muted); font-size:14px; line-height:1.5; }
+.startbox input { width:100%; height:var(--tap); padding:0 12px; margin-bottom:10px;
+  border:1px solid var(--border); border-radius:8px; font-size:16px; }
+.startbox .hint { margin-top:12px; }
+
+/* The app name at the top of the About sheet. */
+.aboutname { margin:0 0 6px; font-size:20px; }
+
+/* ---------------- what stands above the bars on a phone ---------------- */
+/* Under 600px the sections, Search and Tools stand at the bottom (bars.css), 14px from the edge and 50px high. */
+@media (max-width:599px) {
+  .minimapwrap { bottom:calc(76px + var(--safe-b)); }
+  .mapcard { bottom:calc(76px + var(--safe-b)); }
+  .mapbox .maplibregl-ctrl-bottom-left, .mapbox .maplibregl-ctrl-bottom-right { bottom:calc(72px + var(--safe-b)); }
+  .mapbox .maplibregl-ctrl-bottom-right { right:64px; }
+  .tlscroll { padding-bottom:calc(140px + var(--safe-b)); }
+  .finding .minimapwrap { display:none; }
+}

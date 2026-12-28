@@ -1,0 +1,51 @@
+# The suite, run in the image it ships.
+#
+# WHY THIS FILE EXISTS. A suite run beside the code under test measures
+# neither copy reliably. Two failures elsewhere came from exactly that shape
+# and both were reported as regressions when neither was one: a harness that
+# preferred `/app` over the checkout exercised a stale plugin and produced
+# seven failures that were nothing of the kind, and a version test read
+# `/app/VERSION` first and reported a mismatch that did not exist.
+#
+# Building FROM the image under test removes the second copy. The app code is
+# at /app/backend because the image put it there, and nothing this file does
+# can shadow it.
+#
+#   podman build -t localhost/hmtree:v240 .
+#   podman build -f Dockerfile.tests --build-arg TAG=v240 -t localhost/hmtree-tests:v240 .
+#   podman run --rm localhost/hmtree-tests:v240
+#
+# Build it as ROOT. The pod is a rootful quadlet, so the image it runs is in
+# root's store; a test image built in another user's store would be testing a
+# different copy, which is the failure this whole file is about.
+#
+# THE ARG HAS NO DEFAULT, AND THAT IS THE POINT. A default is a real image
+# that still exists on this box, so a build that FORGOT `--build-arg` would
+# succeed, run the whole suite against an older release, and come out TAGGED
+# WITH THE NEW NUMBER. A green run against the wrong code, wearing the right
+# label, is worse than no run. With no default, `FROM localhost/hmtree:` is
+# not a valid reference and the build fails where the mistake was made.
+ARG TAG
+FROM localhost/hmtree:${TAG}
+
+# The app image runs as uid 1000 with no package manager work to do; pip needs
+# root for the one layer, and the suite itself runs as whoever `podman run`
+# says. Nothing here is added to the shipped image — this tag is never
+# deployed.
+USER root
+RUN pip install --no-cache-dir pytest httpx
+
+# TESTS ARE COPIED IN RATHER THAN SHIPPED. The rule is that there must be one
+# copy of the code UNDER TEST, and there is: /app/backend comes from the FROM
+# line and is never overwritten here. The tests reach this tag and no other —
+# the Containerfile copies named paths (backend, VERSION, data, seed, the
+# bundle) and never the working tree, so `tests/` cannot arrive in the image
+# the family's server runs. Do NOT add it to .containerignore to make that
+# doubly sure: both builds share one context, and excluding it there would
+# make the COPY below silently copy nothing.
+COPY tests /app/tests
+
+WORKDIR /app
+# The fixtures write a database and media files under a temporary directory,
+# so the suite cannot run on a read-only tree.
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests"]

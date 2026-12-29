@@ -3,6 +3,10 @@
 One section per release, newest first; majors 3 and earlier are in the `the archive` repo. A line
 starting **Operator:** is something an installation has to do on upgrade.
 
+## An English example family (4.10.1)
+
+- The README illustrates the tree with a fictional English GEDCOM fixture.
+
 ## Linux ARM images (4.10.0)
 
 - Release tags include native amd64 and arm64 images for the HMC App Store.

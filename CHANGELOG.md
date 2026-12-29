@@ -3,6 +3,10 @@
 One section per release, newest first; majors 3 and earlier are in the `the archive` repo. A line
 starting **Operator:** is something an installation has to do on upgrade.
 
+## Linux ARM images (4.10.0)
+
+- Release tags include native amd64 and arm64 images for the HMC App Store.
+
 ## What others can do (4.09.6)
 
 - `CONTRIBUTING.md` says what anyone can do with the project and how a change gets in.

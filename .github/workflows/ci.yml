@@ -147,39 +147,12 @@ jobs:
           kill "$STANDALONE_PID" "$MOUNTED_PID" "$SECOND_PID" "$MOCK_PID" 2>/dev/null || true
 
 
-  publish:
-    # On main after the suite. A published tag is never overwritten: the same tag from another
-    # commit is a VERSION used twice and fails here.
-    needs: tests
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+  images:
+    needs: [checks, tests]
     permissions:
       contents: read
       packages: write
-    env:
-      IMAGE: ghcr.io/labmk/hmtree
-    steps:
-      - name: check out this commit
-        uses: actions/checkout@v4
-      - name: build and push
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -eu
-          ver=$(cat VERSION)
-          tag=v$(printf %s "$ver" | tr -d .)
-          printf %s "$TOKEN" | buildah login -u "$GITHUB_ACTOR" --password-stdin ghcr.io
-          printf %s "$TOKEN" | skopeo login -u "$GITHUB_ACTOR" --password-stdin ghcr.io
-          if rev=$(skopeo inspect --format '{{ index .Labels "org.opencontainers.image.revision" }}' "docker://$IMAGE:$tag" 2>/dev/null); then
-            if [ "$rev" = "$GITHUB_SHA" ]; then echo "$IMAGE:$tag is already published from this commit"; exit 0; fi
-            echo "$IMAGE:$tag is already published from $rev: move VERSION" >&2
-            exit 1
-          fi
-          buildah build --layers=false \
-            --label org.opencontainers.image.version="$ver" \
-            --label org.opencontainers.image.revision="$GITHUB_SHA" \
-            --label org.opencontainers.image.source="https://github.com/$GITHUB_REPOSITORY" \
-            --label "hm.deploy=$(python3 -c 'import json; print(json.dumps(json.load(open("hm-deploy.json")), separators=(",", ":")))')" \
-            --label "hm.changes=$(python3 vendor/hmkit/tools/changes-label)" \
-            -t "$IMAGE:$tag" .
-          buildah push "$IMAGE:$tag"
+    uses: labmk/HMC/.github/workflows/container-images.yml@2a5b312e9fc7756ec15696118eb00660d8122bc2
+    with:
+      image: ghcr.io/labmk/hmtree
+      containerfile: Containerfile

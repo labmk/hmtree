@@ -91,9 +91,9 @@ fall back to English. A file in `/config/i18n/` serves one deployment; a bundled
 
 ## CI
 
-`.github/workflows/ci.yml` runs the checks above and the suite in `python:3.13-slim`, fetching
-the commit from the forge as a tarball so a run reaches nothing outside the LAN. On main it
-publishes the app's image, tagged `v<VERSION without dots>`, with the `hm.deploy` label.
+The checks run before the release workflow builds native Linux amd64 and arm64 images.
+On main, the workflow publishes one release tag with both architectures and the app's
+`hm.deploy` label. The HMC App Store selects the host's architecture.
 
 ## Release
 

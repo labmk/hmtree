@@ -5,7 +5,7 @@ starting **Operator:** is something an installation has to do on upgrade.
 
 ## Documentation (4.10.2)
 
-- Start a family tree or import a GEDCOM file and explore relationships.
+- Explain GEDCOM import, manual entry, older HMTree exports and AI-assisted imports from scans.
 
 ## An English example family (4.10.1)
 

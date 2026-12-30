@@ -5,13 +5,25 @@
 Sign in to HMC and open **HMTree**. Your account determines which trees you can view or edit.
 Open **Help** (`?`) to see this guide and the installed version.
 
-## Add relatives or import a tree
+## Start a family tree
 
-- **One at a time**: on a phone, tap a card for its ring (parent above, child below, spouse
-  beside); on a desktop, click a card for its details and right-click for the ring.
-- **From a file**: import a GEDCOM from another genealogy program with **Import a tree** in Tools.
-- **With the assistant**, when HMC has chosen a model: give it a spreadsheet or a photo of a paper
-  chart, and confirm the people it proposes.
+On **The first tree**, give your tree a name. You can also create or import trees later
+under **Tools → Trees, invitations, export**.
+
+- **Import a GEDCOM file.** Choose **Import a file (optional)** during setup or **Import a tree**
+  later. Select the `.ged` file from your genealogy program. HMTree imports it into a new tree.
+- **Build a tree by hand.** Leave the file blank, select **Create the tree**, then **Add the first person**.
+  Tap the person’s card on a phone or right-click it on a computer. Choose a parent above the
+  card, a child below it or a spouse beside it.
+- **Import an older HMTree export.** Choose **Import a tree** and select the HMTree JSON file.
+  Like GEDCOM, this works without AI.
+
+### Read a paper tree with AI
+
+Scan the chart as an image or take a photograph. With an image-capable model configured
+in HMC, open **Tools → Trees, invitations, export** and select **Import with help from the model**.
+Choose the image and select **Ask the model**. Check names and relationships against the
+original before accepting changes. You can also upload a spreadsheet or a list.
 
 ## The tree
 

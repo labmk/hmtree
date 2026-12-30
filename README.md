@@ -2,9 +2,12 @@
 
 **Explore your family history on a private, interactive family tree.**
 
-Start with one person or import a GEDCOM file from another genealogy program. Add dates,
-places, photographs and recordings to individual profiles. Pan and zoom to follow relationships
-across generations or search for a relative by name.
+Import a GEDCOM file from another genealogy program, build a tree by hand or load an
+older HMTree export. If you have a family tree on paper, scan or photograph it and use
+AI to identify people and relationships. Review the suggestions before saving them.
+
+Add dates, places, photographs and recordings to individual profiles. Pan and zoom to
+follow relationships across generations or search for a relative by name.
 
 ![HMTree's tree view: cards for an invented family in four generations, joined by lines for marriages and births](docs/images/main.png)
 
@@ -14,7 +17,6 @@ across generations or search for a relative by name.
 - Compare dates and places on a timeline and map. Review uncertain details and incomplete records.
 - Import and export GEDCOM 5.5.1 and 7 files or download a full backup.
 - Keep an offline copy on your phone. The interface supports English, German, Russian and Armenian.
-- Optionally, review people suggested from a spreadsheet or photograph of a paper chart before saving.
 
 ## Install
 

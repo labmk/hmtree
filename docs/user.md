@@ -1,11 +1,11 @@
 # Using HMTree
 
-## Get in
+## Sign in
 
-Open it from HMC, the control panel of the home server that runs HMTree. HMC signs you in and says whether you may use HMTree and whether you administer
-it. **Help** (the `?` in the bar) has this guide and the running version.
+Sign in to HMC and open **HMTree**. Your account determines which trees you can view or edit.
+Open **Help** (`?`) to see this guide and the installed version.
 
-## Put the family in
+## Add relatives or import a tree
 
 - **One at a time**: on a phone, tap a card for its ring (parent above, child below, spouse
   beside); on a desktop, click a card for its details and right-click for the ring.

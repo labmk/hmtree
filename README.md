@@ -1,38 +1,26 @@
 # HMTree
 
-HMTree is a family tree for a server at home. The names, the dates and the photographs stay on that
-server.
+**Explore your family history on a private, interactive family tree.**
 
-The tree is a drawing that can be moved around: every person is a card, the lines between the cards are
-marriages and births. People are added one at a time or imported from a file of another genealogy
-program. It works on a phone, and in English, German, Russian and Armenian.
+Start with one person or import a GEDCOM file from another genealogy program. Add dates,
+places, photographs and recordings to individual profiles. Pan and zoom to follow relationships
+across generations or search for a relative by name.
 
 ![HMTree's tree view: cards for an invented family in four generations, joined by lines for marriages and births](docs/images/main.png)
 
-## What you get
+## Research and share a tree
 
-- **The tree as a canvas**: pan, zoom, search and step between matches; a 200-person tree stays fast.
-- **Several trees** with their own editors and readers, and an all-trees view. A relative who
-  belongs in two trees is one shared record, not typed twice.
-- **Map, timeline and an event stream**, with estimated dates for people without a date.
-- **A review queue** for what the app is unsure of, where "nobody knows" is an answer, and a
-  completeness score.
-- **Photos, recordings and video**, social handles, addresses and places.
-- **GEDCOM 5.5.1 and 7 import and export**, a full backup export, GDPR export and erasure.
-- **An optional assistant** that reads a spreadsheet or a photo of a paper chart and proposes
-  people; nothing is written until you confirm.
-- **Works offline** on a phone once you keep a copy; installs to the home screen.
-- **New languages** are a file dropped in, no rebuild.
+- Give each tree its own readers and editors. Reuse a relative’s profile across trees.
+- Compare dates and places on a timeline and map. Review uncertain details and incomplete records.
+- Import and export GEDCOM 5.5.1 and 7 files or download a full backup.
+- Keep an offline copy on your phone. The interface supports English, German, Russian and Armenian.
+- Optionally, review people suggested from a spreadsheet or photograph of a paper chart before saving.
 
 ## Install
 
-HMTree runs only under [HMC](https://github.com/labmk/HMC), a control panel for a small home
-server that installs, updates and backs up apps like this one. HMC also signs people in.
-
-In HMC open the **App Store**, choose HMTree, and press **Install**.
-
-The assistant is off until HMC's Models section chooses a model for it. The map asks an outside
-tile server and can be turned off.
+In the [HMC](https://github.com/labmk/HMC) **App Store**, choose **HMTree** and press **Install**.
+To enable the assistant, select a model under **Models**. You can disable the map to avoid
+requests to an external tile server.
 
 ## Limits
 

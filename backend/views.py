@@ -37,13 +37,35 @@ UNIONS = "api/hm/unions"
 PLACES = "api/hm/places"
 UNION_KINDS = ["marriage", "parents"]
 
+def _texts(en: str, de: str, ru: str) -> dict[str, str]:
+    return {"en": en, "de": de, "ru": ru}
+
+
+def _input(key: str, type_: str, labels: dict, *, helps: dict | None = None, **options) -> dict:
+    item = {"key": key, "type": type_, "label": labels["en"], "labels": labels, **options}
+    if helps:
+        item.update(help=helps["en"], helps=helps)
+    return item
+
+
+NAME = _input("name", "string", _texts("Name", "Name", "Название"))
+PERSON = _input("person", "item", _texts("Person", "Person", "Человек"), of="person")
+
 # A new person, as the web's Add a person asks for one: the name, sex and
 # the birth as written (parse_date keeps the words, derives the date).
 NEW_FORM = [
-    {"key": "given", "type": "string", "label": "Given name"},
-    {"key": "surname", "type": "string", "label": "Surname"},
-    {"key": "sex", "type": "enum", "choices": ["M", "F", "U"], "label": "Sex"},
-    {"key": "birth", "type": "string", "label": "Birth", "help": "As written: 1871, 03.1871 or 12.03.1871; other words are kept, undated"},
+    _input("given", "string", _texts("Given name", "Vorname", "Имя")),
+    _input("surname", "string", _texts("Surname", "Nachname", "Фамилия")),
+    _input("sex", "enum", _texts("Sex", "Geschlecht", "Пол"), choices=["M", "F", "U"], choices_texts={
+        "M": _texts("Male", "Männlich", "Мужской"),
+        "F": _texts("Female", "Weiblich", "Женский"),
+        "U": _texts("Unknown", "Unbekannt", "Неизвестен"),
+    }),
+    _input("birth", "string", _texts("Birth", "Geburt", "Рождение"), helps=_texts(
+        "As written: 1871, 03.1871 or 12.03.1871; other words are kept, undated",
+        "Wie notiert: 1871, 03.1871 oder 12.03.1871. Andere Angaben bleiben als Text ohne Datum erhalten.",
+        "Как записано: 1871, 03.1871 или 12.03.1871. Другие слова сохраняются как текст без даты.",
+    )),
 ]
 
 # The household language picks a title; `en` is the fallback every client has.
@@ -59,7 +81,7 @@ VIEWS = {"schema": "hm-views/1", "entities": [{
                           "label": {"en": "Trees", "ru": "Деревья", "hy": "Ծառեր"},
                           # 1.16 (hmobile#80): the web's "No tree yet" offers Create a tree.
                           "create": {"label": {"en": "Create a tree", "ru": "Создать дерево", "hy": "Ստեղծել ծառ"},
-                                     "form": [{"key": "name", "type": "string", "label": "Name"}]}}]},
+                                     "form": [NAME]}}]},
     "detail": {"path": PATH + "/{id}"},
     "fields": [
         {"key": "name", "type": "text", "role": "title", "label": {"en": "Name", "ru": "Имя"}},
@@ -99,12 +121,9 @@ VIEWS = {"schema": "hm-views/1", "entities": [{
         # `birth`/`death` are free text, as on the person card:
         # parse_date keeps the words and derives the sortable date beside them.
         "form": [
-            {"key": "given", "type": "string", "label": "Given name"},
-            {"key": "surname", "type": "string", "label": "Surname"},
-            {"key": "sex", "type": "enum", "choices": ["M", "F", "U"], "label": "Sex"},
-            {"key": "birth", "type": "string", "label": "Birth", "help": "As written: 1871, 03.1871 or 12.03.1871; other words are kept, undated"},
-            {"key": "death", "type": "string", "label": "Death"},
-            {"key": "note", "type": "string", "label": "Note"},
+            *NEW_FORM,
+            _input("death", "string", _texts("Death", "Tod", "Смерть")),
+            _input("note", "string", _texts("Note", "Notiz", "Заметка")),
         ],
     },
         # hmobile#80 (hmtree#130): the web's Delete this person and its Add a
@@ -127,32 +146,40 @@ VIEWS = {"schema": "hm-views/1", "entities": [{
         # takes If-Match on the person's rev and answers the person.
         *({"id": f"attach_{rel}", "label": label, "method": "POST",
            "path": PATH + "/{id}/attach/" + rel,
-           "form": [{"key": "person", "type": "item", "of": "person", "label": "Person"}]}
+           "form": [PERSON]}
           for rel, label in (("child", {"en": "Attach an existing child", "ru": "Привязать ребёнка"}),
                              ("parent", {"en": "Attach an existing parent", "ru": "Привязать родителя"}),
                              ("spouse", {"en": "Attach an existing spouse", "ru": "Привязать супруга"}))),
         {"id": "detach", "label": {"en": "Remove a relation", "ru": "Убрать связь"}, "method": "POST",
          "path": PATH + "/{id}/detach",
-         "form": [{"key": "rel", "type": "enum", "choices": ["parent", "child", "spouse"], "label": "They are this person's",
-                   "help": "Only the link goes; both people stay in the tree"},
-                  {"key": "person", "type": "item", "of": "person", "label": "Person"}]},
+         "form": [_input("rel", "enum", _texts("They are this person's", "Verwandtschaft", "Кем приходится"),
+                         choices=["parent", "child", "spouse"], choices_texts={
+                             "parent": _texts("Parent", "Elternteil", "Родитель"),
+                             "child": _texts("Child", "Kind", "Ребёнок"),
+                             "spouse": _texts("Spouse", "Ehepartner", "Супруг или супруга"),
+                         }, helps=_texts("Only the link goes; both people stay in the tree",
+                                         "Die Verbindung wird entfernt. Beide Personen bleiben im Stammbaum.",
+                                         "Удаляется только связь. Оба человека остаются в дереве.")),
+                  PERSON]},
         {"id": "place", "label": {"en": "Set the place", "ru": "Указать место"}, "method": "PUT",
          "path": PATH + "/{id}/place",
-         "form": [{"key": "place", "type": "item", "of": "place", "label": "Place",
-                   "help": "From the bundled list of countries and cities"},
-                  {"key": "address", "type": "string", "label": "Or a place in words",
-                   "help": "For a village or a house the list does not have; it gets no pin on the map"}]},
+         "form": [_input("place", "item", _texts("Place", "Ort", "Место"), of="place", helps=_texts(
+             "From the bundled list of countries and cities",
+             "Aus der Liste der Länder und Städte.", "Из списка стран и городов.")),
+                  _input("address", "string", _texts("Or a place in words", "Oder einen Ort eingeben", "Или укажи место текстом"),
+                         helps=_texts("For a village or a house the list does not have; it gets no pin on the map",
+                                     "Für einen Ort oder ein Haus, das nicht in der Liste steht. Ohne Markierung auf der Karte.",
+                                     "Для деревни или дома, которых нет в списке. На карте метки не будет."))]},
         # `string`, not `url`: what is stored is a handle (@name, +374…), as the web's field takes.
         # 1.33 (hmtree#139): staged files (§16, stage.py) become the person's
         # media, all of them or none, through the web's own media store.
         {"id": "add_media", "label": {"en": "Add photos or media", "ru": "Добавить фото или медиа"},
          "method": "POST", "path": PATH + "/{id}/media",
-         "form": [{"key": "files", "type": "file", "accepts": MEDIA_ACCEPTS,
-                   "max_bytes": stage.MAX_BYTES, "many": True,
-                   "label": "Files"}]},
+         "form": [_input("files", "file", _texts("Files", "Dateien", "Файлы"),
+                         accepts=MEDIA_ACCEPTS, max_bytes=stage.MAX_BYTES, many=True)]},
         {"id": "links", "label": {"en": "Social links", "ru": "Соцсети"}, "method": "PUT",
          "path": PATH + "/{id}/links",
-         "form": [{"key": k, "type": "string", "label": label} for k, label, _ in tools.SOCIAL]},
+         "form": [_input(key, "string", {"en": label}) for key, label, _ in tools.SOCIAL]},
     ],
 }, {
     # The web's Settings > Trees (hmtree#137, hmobile#104): every tree the
@@ -183,12 +210,14 @@ VIEWS = {"schema": "hm-views/1", "entities": [{
     "layouts": ["list"],
     "actions": [
         {"id": "new", "label": {"en": "Create a tree", "ru": "Создать дерево", "hy": "Ստեղծել ծառ"},
-         "method": "POST", "path": MANAGE, "form": [{"key": "name", "type": "string", "label": "Name"}]},
+         "method": "POST", "path": MANAGE, "form": [NAME]},
         {"id": "edit", "label": {"en": "Rename", "ru": "Переименовать"}, "method": "PATCH",
          "path": MANAGE + "/{id}",
-         "form": [{"key": "name", "type": "string", "label": "Name"},
-                  {"key": "open_to_linking", "type": "bool", "label": "Open to linking",
-                   "help": "May take part in proposals to link people across trees"}]},
+         "form": [NAME,
+                  _input("open_to_linking", "bool", _texts("Open to linking", "Offen für Verknüpfungen", "Разрешить связывать деревья"),
+                         helps=_texts("May take part in proposals to link people across trees",
+                                      "Personen aus diesem Stammbaum können für Verknüpfungen mit anderen vorgeschlagen werden.",
+                                      "Людей из этого дерева можно предлагать для связи с другими деревьями."))]},
         # No form: the web's Archive and Unarchive are one tap each.
         {"id": "archive", "label": {"en": "Archive", "ru": "В архив"}, "method": "POST",
          "path": MANAGE + "/{id}/archive"},
@@ -220,8 +249,10 @@ VIEWS = {"schema": "hm-views/1", "entities": [{
     "actions": [
         {"id": "edit", "label": {"en": "Edit", "ru": "Изменить"}, "method": "PATCH",
          "path": UNIONS + "/{id}",
-         "form": [{"key": "date", "type": "string", "label": "Date", "help": "As written: 1871, 03.1871 or 12.03.1871"},
-                  {"key": "divorced", "type": "bool", "label": "Divorced"}]},
+         "form": [_input("date", "string", _texts("Date", "Datum", "Дата"), helps=_texts(
+             "As written: 1871, 03.1871 or 12.03.1871",
+             "Wie notiert: 1871, 03.1871 oder 12.03.1871.", "Как записано: 1871, 03.1871 или 12.03.1871.")),
+                  _input("divorced", "bool", _texts("Divorced", "Geschieden", "В разводе"))]},
     ],
 }, {
     # 1.30 (hmtree#139): the bundled list of countries and cities, read only

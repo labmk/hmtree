@@ -17,3 +17,6 @@ refuses to start without HMC, so CI's live gate runs the app against the mock
 tools/hmstate.py and tools/hmai.py are copied to backend/hmstate.py and
 backend/hmai.py, not here: they run in the image. Re-copy them with the rest,
 never edit them.
+
+Views spec, hm-views.schema.json and hmcontract.py: hmkit 7.62.3 @
+2b51e47193d5a39573ca63ce3e105c942bba6c4d (contract 2.36 localized action inputs).

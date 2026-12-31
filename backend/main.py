@@ -1404,7 +1404,7 @@ async def hm_app_contract():
         # 2.2: `place` on a top-level menu node (menu.py), so HMC files Status and
         # Observability under the app's own menu instead of guessing from the id.
         # 2.23: every name is the install's (mount.NAME), so a second install can run beside it.
-        "contract": "2.23",
+        "contract": "2.36",
         "app": mount.NAME,
         "name": APP_NAME,
         "version": obs.VERSION,

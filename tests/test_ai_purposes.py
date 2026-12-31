@@ -80,7 +80,7 @@ def gate():
 def test_document_declares_both_purposes(anon):
     doc = anon.get(_u("/.well-known/hm-app.json")).json()
     assert hc.validate(doc) == []
-    assert doc["contract"] == "2.23" and doc["ai"] == {"purposes": ["text.ask", "vision.extract"], "gateway": True}
+    assert doc["contract"] == "2.36" and doc["ai"] == {"purposes": ["text.ask", "vision.extract"], "gateway": True}
 
 
 def test_settings_declare_one_purpose_setting_each(anon):

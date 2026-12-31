@@ -30,6 +30,9 @@ name when it finds neither layout.
 | `test_roundtrip.py`, `test_importers.py` | export then import is identical; GEDCOM and spreadsheet quirks |
 | `test_under_test.py` | the suite measures the shipped code, not a live database |
 
+Native person, tree and relationship forms publish German and Russian field names, help and
+choice names alongside English. Requests still use the same field keys and choice values.
+
 ## Test data
 
 - `tests/fixtures/probe.ged`: invented people, one structural hazard each (names in two scripts,

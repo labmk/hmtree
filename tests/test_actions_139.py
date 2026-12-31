@@ -51,12 +51,15 @@ def test_declared_and_valid(anon, editor):
     for rel in ("child", "parent", "spouse"):
         a = acts[f"attach_{rel}"]
         assert a["method"] == "POST" and a["path"] == f"api/hm/people/{{id}}/attach/{rel}"
-        assert a["form"] == [{"key": "person", "type": "item", "of": "person", "label": "Person"}]
+        assert a["form"] == [{"key": "person", "type": "item", "of": "person", "label": "Person",
+                              "labels": {"en": "Person", "de": "Person", "ru": "Человек"}}]
     assert acts["detach"]["path"] == "api/hm/people/{id}/detach"
     assert [f["type"] for f in acts["detach"]["form"]] == ["enum", "item"]
     assert (acts["place"]["method"], acts["place"]["path"]) == ("PUT", "api/hm/people/{id}/place")
-    assert acts["place"]["form"][0] == {"key": "place", "type": "item", "of": "place", "label": "Place",
-                                        "help": "From the bundled list of countries and cities"}
+    place = acts["place"]["form"][0]
+    assert (place["key"], place["type"], place["of"]) == ("place", "item", "place")
+    assert place["labels"] == {"en": place["label"], "de": "Ort", "ru": "Место"}
+    assert place["help"] == "From the bundled list of countries and cities"
     assert (acts["links"]["method"], acts["links"]["path"]) == ("PUT", "api/hm/people/{id}/links")
     assert {f["key"] for f in acts["links"]["form"]} == {f["key"] for f in ents["person"]["fields"]
                                                           if f["key"] in __import__("backend.tools", fromlist=["x"]).SOCIAL_KEYS}

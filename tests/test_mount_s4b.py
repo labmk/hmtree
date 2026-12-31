@@ -66,7 +66,7 @@ def test_contract_document(anon):
     # assert it too, so every contract bump edited eight tests for one fact
     # (1.29 to 1.33 in four days); they check what the document declares,
     # this checks which contract it is.
-    assert doc["contract"] == "2.23"
+    assert doc["contract"] == "2.36"
     assert doc["app"] == mount.NAME
     # spec.md §1: base_path must equal the path the document was fetched under;
     # `MountMiddleware` strips BASE before the route runs, so mount.BASE is that path.

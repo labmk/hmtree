@@ -23,6 +23,19 @@ def test_document_declares_views(anon, editor):
     assert r.status_code == 200 and hc.views_errors(r.json(), doc) == []
     assert r.json()["entities"][0]["layouts"][0] == "custom:hmtree.canvas"
 
+    person = r.json()["entities"][0]
+    creation = person["list"]["filters"][0]["create"]["form"][0]
+    assert creation["labels"] == {"en": "Name", "de": "Name", "ru": "Название"}
+    forms = {action["id"]: {field["key"]: field for field in action["form"]}
+             for action in person["actions"] if "form" in action}
+    sex = forms["edit"]["sex"]
+    assert sex["choices"] == ["M", "F", "U"]
+    assert sex["choices_texts"]["U"] == {"en": "Unknown", "de": "Unbekannt", "ru": "Неизвестен"}
+    relation = forms["detach"]["rel"]
+    assert relation["choices"] == ["parent", "child", "spouse"]
+    assert relation["helps"]["en"] == relation["help"]
+    assert set(relation["helps"]) == {"en", "de", "ru"}
+
 
 def test_a_stranger_is_refused(anon):
     for path in ("/api/hm/views", "/api/hm/people", "/api/hm/people/1", "/api/hm/trees"):

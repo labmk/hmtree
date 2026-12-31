@@ -3,6 +3,10 @@
 One section per release, newest first; majors 3 and earlier are in the `the archive` repo. A line
 starting **Operator:** is something an installation has to do on upgrade.
 
+## Native forms (4.10.3)
+
+- Show person, tree and relationship form fields and help in the household language.
+
 ## Documentation (4.10.2)
 
 - Explain GEDCOM import, manual entry, older HMTree exports and AI-assisted imports from scans.
